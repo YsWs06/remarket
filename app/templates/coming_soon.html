@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Coming soon{% endblock %}
+{% block content %}
+<div class="empty">
+  <h2>{{ feature }}</h2>
+  <p class="muted">This page is part of {{ owner }}'s module and will be added next.</p>
+  <a class="btn" href="{{ url_for('main.index') }}">← Back to listings</a>
+</div>
+{% endblock %}

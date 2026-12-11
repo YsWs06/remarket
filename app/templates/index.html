@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Browse{% endblock %}
+{% block content %}
+<section class="hero">
+  <h1>Give clothes a second life</h1>
+  <p>Buy and sell second-hand, unused and new items from people and small businesses near you.</p>
+</section>
+
+<section>
+  <div class="section-head">
+    <h2>Latest listings</h2>
+    <span class="muted">{{ listings|length }} item{{ '' if listings|length == 1 else 's' }}</span>
+  </div>
+
+  {% if listings %}
+    <div class="grid">
+      {% for l in listings %}
+        <a class="card" href="{{ url_for('listings.detail', listing_id=l.listing_id) }}">
+          <div class="card-img">
+            {% if l.cover_url %}<img src="{{ l.cover_url }}" alt="{{ l.title }}">{% else %}<span>No photo</span>{% endif %}
+          </div>
+          <div class="card-body">
+            <div class="card-price">{{ "%.2f"|format(l.price) }} TND</div>
+            <div class="card-title">{{ l.title }}</div>
+            <div class="card-meta">
+              <span class="tag tag-{{ l.condition.name|lower }}">{{ l.condition.label }}</span>
+              {% if l.location %}<span class="muted">· {{ l.location }}</span>{% endif %}
+            </div>
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty">
+      <p>No listings yet. Be the first to sell something!</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

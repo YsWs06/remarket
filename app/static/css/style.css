@@ -1,0 +1,99 @@
+/* ReMarket - light, fresh palette (eco / second-hand) */
+:root {
+  --bg: #fbfdfb;
+  --surface: #ffffff;
+  --mint: #e8f6ef;
+  --green: #3fae7a;
+  --green-dark: #2f8f62;
+  --coral: #ff8a65;
+  --peach: #fff1ea;
+  --sky: #eaf4fd;
+  --text: #24323a;
+  --muted: #7a8a92;
+  --border: #e3ece7;
+  --radius: 14px;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+}
+a { color: var(--green-dark); text-decoration: none; }
+.container { max-width: 1100px; margin: 0 auto; padding: 0 20px; }
+.muted { color: var(--muted); }
+
+/* Top bar */
+.topbar { background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 10; }
+.topbar-inner { display: flex; align-items: center; justify-content: space-between; height: 64px; gap: 16px; }
+.brand { font-weight: 700; font-size: 1.35rem; color: var(--text); }
+.brand-mark { color: var(--green); }
+.nav { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.nav a { color: var(--text); font-weight: 500; }
+.nav a:hover { color: var(--green); }
+
+/* Buttons */
+.btn { display: inline-block; padding: 9px 18px; border-radius: 999px; border: 1px solid var(--border);
+       background: var(--surface); color: var(--text); font-weight: 600; cursor: pointer; font-size: .95rem; }
+.btn:hover { border-color: var(--green); }
+.btn-primary, .nav a.btn-primary { background: var(--green); border-color: var(--green); color: #fff; }
+.btn-primary:hover, .nav a.btn-primary:hover { background: var(--green-dark); color: #fff; }
+.btn-danger { color: #d9534f; border-color: #f3c9c7; }
+
+/* Hero */
+.hero { background: linear-gradient(120deg, var(--mint), var(--sky) 60%, var(--peach));
+        border-radius: var(--radius); padding: 42px 36px; margin: 28px 0; }
+.hero h1 { margin: 0 0 8px; font-size: 2rem; }
+.hero p { margin: 0; color: #4b5c64; max-width: 560px; }
+
+/* Listing grid */
+.section-head { display: flex; justify-content: space-between; align-items: baseline; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 18px; margin-bottom: 40px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+        overflow: hidden; color: var(--text); transition: transform .15s, box-shadow .15s; }
+.card:hover { transform: translateY(-3px); box-shadow: 0 8px 22px rgba(63, 174, 122, .12); }
+.card-img { aspect-ratio: 4 / 5; background: var(--mint); display: flex; align-items: center; justify-content: center; color: var(--muted); }
+.card-img img { width: 100%; height: 100%; object-fit: cover; }
+.card-body { padding: 12px 14px 16px; }
+.card-price { font-weight: 700; font-size: 1.1rem; }
+.card-title { margin: 2px 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-meta { font-size: .85rem; }
+
+/* Condition scale (NFR9) */
+.tag { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .78rem; font-weight: 600; }
+.tag-new_with_tag { background: #dff5e9; color: #22865a; }
+.tag-very_good    { background: #e3f1fd; color: #2a74b8; }
+.tag-good         { background: #fff4d9; color: #a87a12; }
+.tag-satisfactory { background: #ffe9e1; color: #c2593a; }
+
+/* Forms (used by the modules) */
+.form-card { max-width: 520px; margin: 32px auto; background: var(--surface); border: 1px solid var(--border);
+             border-radius: var(--radius); padding: 28px 30px; }
+.form-card h1 { margin-top: 0; font-size: 1.5rem; }
+label { display: block; font-weight: 600; margin: 14px 0 6px; font-size: .92rem; }
+input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
+                          font: inherit; background: #fff; }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 3px var(--mint); }
+.form-actions { margin-top: 22px; display: flex; gap: 10px; align-items: center; }
+
+/* Flash messages */
+.flash { margin: 18px 0 0; padding: 12px 16px; border-radius: 10px; }
+.flash-success { background: var(--mint); color: var(--green-dark); }
+.flash-error { background: var(--peach); color: #c2593a; }
+.flash-info { background: var(--sky); color: #2a74b8; }
+
+/* Empty state */
+.empty { text-align: center; padding: 60px 20px; background: var(--surface); border: 1px dashed var(--border);
+         border-radius: var(--radius); margin: 30px 0; }
+
+.footer { border-top: 1px solid var(--border); padding: 22px 0; color: var(--muted); font-size: .85rem; margin-top: 40px; }
+
+/* Phone and computer (NFR8) */
+@media (max-width: 640px) {
+  .topbar-inner { height: auto; padding: 12px 20px; flex-direction: column; align-items: flex-start; }
+  .hero { padding: 28px 22px; }
+  .hero h1 { font-size: 1.5rem; }
+}
