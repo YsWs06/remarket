@@ -27,6 +27,8 @@ def create_app(config_class=Config):
     db = Database(app.config["DATABASE_PATH"])
     with app.app_context():
         db.init_schema()
+        from .seed import seed_demo_data
+        seed_demo_data()               # demo users + listings on an empty database
 
     @app.teardown_appcontext
     def close_db(exception=None):
@@ -35,9 +37,9 @@ def create_app(config_class=Config):
     # Make the logged-in user available in every template
     @app.context_processor
     def inject_current_user():
-        from .repositories import UserRepository
+        from .services.auth_service import AuthService      # through the application tier
         user_id = session.get("user_id")
-        user = UserRepository().find_by_id(user_id) if user_id else None
+        user = AuthService().get_user(user_id) if user_id else None
         return {"current_user": user}
 
     # Controllers (one blueprint per module - NFR15)

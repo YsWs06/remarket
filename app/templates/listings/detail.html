@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}{{ listing.title }}{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('main.index') }}">← Back to listings</a>
+<div class="detail">
+  <div class="detail-photos">
+    {% if listing.photos %}
+      <img class="detail-main" id="mainPhoto" src="{{ listing.photos[0].url }}" alt="{{ listing.title }}">
+      {% if listing.photos|length > 1 %}
+        <div class="detail-thumbs">
+          {% for p in listing.photos %}
+            <img src="{{ p.url }}" alt="" onclick="document.getElementById('mainPhoto').src=this.src">
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% else %}
+      <div class="detail-main detail-nophoto">No photo</div>
+    {% endif %}
+  </div>
+
+  <div class="detail-info">
+    {% if not listing.is_available() %}<span class="status status-sold">Sold</span>{% endif %}
+    <h1>{{ listing.title }}</h1>
+    <div class="detail-price">{{ "%.2f"|format(listing.price) }} TND</div>
+
+    <table class="specs">
+      <tr><th>Condition</th><td><span class="tag tag-{{ listing.condition.name|lower }}">{{ listing.condition.label }}</span></td></tr>
+      <tr><th>Category</th><td>{{ listing.category_name }}</td></tr>
+      {% if listing.size %}<tr><th>Size</th><td>{{ listing.size }}</td></tr>{% endif %}
+      {% if listing.location %}<tr><th>Location</th><td>{{ listing.location }}</td></tr>{% endif %}
+      <tr><th>Seller</th><td>{{ listing.seller_name }}</td></tr>
+      <tr><th>Listed</th><td>{{ listing.created_at[:10] }}</td></tr>
+    </table>
+
+    {% if listing.description %}
+      <h3>Description</h3>
+      <p class="detail-desc">{{ listing.description }}</p>
+    {% endif %}
+
+    {% if is_owner %}
+      <div class="form-actions">
+        <a class="btn" href="{{ url_for('listings.edit', listing_id=listing.listing_id) }}">Edit</a>
+        {% if listing.is_available() %}
+          <form method="post" action="{{ url_for('listings.mark_sold', listing_id=listing.listing_id) }}">
+            <button class="btn btn-primary" type="submit">Mark as sold</button>
+          </form>
+        {% else %}
+          <form method="post" action="{{ url_for('listings.mark_available', listing_id=listing.listing_id) }}">
+            <button class="btn btn-primary" type="submit">Available again</button>
+          </form>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

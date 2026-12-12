@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit listing' if listing else 'Sell an item' }}{% endblock %}
+{% block content %}
+<div class="form-card form-wide">
+  <h1>{{ 'Edit your listing' if listing else 'Sell an item' }}</h1>
+  <form method="post" enctype="multipart/form-data">
+    <label for="photos">Photos {% if not listing %}<span class="muted">(at least one)</span>{% endif %}</label>
+    {% if listing and listing.photos %}
+      <div class="photo-edit">
+        {% for p in listing.photos %}
+          <label class="photo-thumb">
+            <img src="{{ p.url }}" alt="">
+            <span><input type="checkbox" name="remove_photo" value="{{ p.photo_id }}"> Remove</span>
+          </label>
+        {% endfor %}
+      </div>
+    {% endif %}
+    <input id="photos" name="photos" type="file" accept=".png,.jpg,.jpeg,.webp" multiple {% if not listing %}required{% endif %}>
+
+    <label for="title">Title</label>
+    <input id="title" name="title" value="{{ form.get('title', '') }}" required minlength="3" placeholder="e.g. Blue denim jacket">
+
+    <label for="description">Description</label>
+    <textarea id="description" name="description" rows="4" placeholder="Brand, material, any defects…">{{ form.get('description', '') }}</textarea>
+
+    <div class="form-row">
+      <div>
+        <label for="category_id">Category</label>
+        <select id="category_id" name="category_id" required>
+          <option value="">Choose…</option>
+          {% for c in categories %}
+            <option value="{{ c.category_id }}" {% if form.get('category_id')|string == c.category_id|string %}selected{% endif %}>{{ c.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="condition">Condition</label>
+        <select id="condition" name="condition" required>
+          <option value="">Choose…</option>
+          {% for cond in conditions %}
+            <option value="{{ cond.name }}" {% if form.get('condition') == cond.name %}selected{% endif %}>{{ cond.label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div>
+        <label for="price">Price (TND)</label>
+        <input id="price" name="price" type="number" min="0" step="0.5" value="{{ form.get('price', '') }}" required>
+      </div>
+      <div>
+        <label for="size">Size</label>
+        <input id="size" name="size" value="{{ form.get('size', '') }}" placeholder="e.g. M, 40">
+      </div>
+    </div>
+
+    <label for="location">Location</label>
+    <input id="location" name="location" value="{{ form.get('location', current_user.city or '') }}" placeholder="e.g. Tunis">
+
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">{{ 'Save changes' if listing else 'Publish' }}</button>
+      <a class="btn" href="{{ url_for('listings.my_listings') if listing else url_for('main.index') }}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

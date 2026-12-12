@@ -1,14 +1,24 @@
-from flask import Blueprint, render_template
+"""
+CONTROLLER - Discovery module (Increment 3)   Owner: Yassine
+FR8 browse, FR9 keyword search, FR10 filters - all on the homepage.
+"""
+from flask import Blueprint, render_template, request
 
-from app.repositories import CategoryRepository, ListingRepository
+from app.models import ItemCondition
+from app.services.search_service import SearchService
 
 main_bp = Blueprint("main", __name__)
 
 
 @main_bp.route("/")
 def index():
-    # Skeleton: show all available listings.
-    # Yassine's module replaces this with SearchService (search + filters).
-    listings = ListingRepository().search()
-    categories = CategoryRepository().find_all()
-    return render_template("index.html", listings=listings, categories=categories)
+    service = SearchService()
+    listings, filtered = service.search(request.args)
+    return render_template(
+        "index.html",
+        listings=listings,
+        filtered=filtered,
+        categories=service.get_categories(),
+        conditions=list(ItemCondition),
+        args=request.args,
+    )

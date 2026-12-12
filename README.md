@@ -36,8 +36,8 @@ remarket/
 │   ├── config.py               settings
 │   ├── templates/  static/     PRESENTATION TIER  (HTML pages, CSS)
 │   ├── routes/                 APPLICATION TIER   controllers (one blueprint per module)
-│   ├── services/               APPLICATION TIER   business logic + filter strategies
-│   ├── repositories/           DATA TIER          all SQL access
+│   ├── services/               APPLICATION TIER   business logic
+│   ├── repositories/           DATA TIER          all SQL access + search filter strategies
 │   ├── models/                 domain classes from the class diagram
 │   ├── database.py             DATA TIER          connection manager
 │   └── schema.sql              database tables
@@ -57,20 +57,37 @@ Requests always flow **routes → services → repositories → database**. No l
 | Security | Werkzeug password hashing | Ships with Flask; satisfies NFR1 |
 | Version control | Git + GitHub | NFR16 |
 
+## Demo accounts
+
+On first run the app adds 3 sample users and 13 clothing listings (2 of them sold). All demo accounts use the password **remarket123**.
+
+| User | Email | City |
+|---|---|---|
+| amira | amira@remarket.tn | Tunis |
+| youssef | youssef@remarket.tn | Sousse |
+| lina | lina@remarket.tn | Sfax |
+
+To start again from a clean demo, stop the app, delete the `database` folder and run `python run.py` again.
+
 ## Design patterns
 
-| Pattern | Where | Problem it solves |
+| Pattern | Code to quote | Problem it solves |
 |---|---|---|
-| **Repository** | `app/repositories/*.py` | Keeps all SQL in one place per entity; services work with objects, not queries |
-| **Strategy** | `app/services/filters.py` | Each search filter (keyword, category, price, condition, location) is an interchangeable class; adding a filter means adding a class |
-| **Singleton** | `app/database.py` | One database manager shared by the whole application |
+| **Singleton** | `app/database.py`, class `Database` (lines 18-37: `__new__` and `get_instance`) | One database manager shared by the whole application; no other code opens SQLite |
+| **Repository** | `app/repositories/listing_repository.py` (e.g. `search()`, lines 46-55) and the other repositories | All SQL in one class per entity; services work with objects (`Listing`, `User`) instead of queries |
+| **Strategy** | `app/repositories/filters.py` (interface `FilterStrategy`, concrete filters below it) + `app/services/search_service.py` (`build_filters()`, lines 20-45) | Each search filter is an interchangeable class; the repository applies them without knowing which ones; a new filter = one new class |
 
 ## Implemented requirements
 
-| Increment | Requirements | Status |
-|---|---|---|
-| 1 – Accounts | FR1 register/log in, FR2 profile, FR3 log out | in progress |
-| 2 – Listings | FR4 publish, FR5 edit/delete, FR6 mark as sold, FR7 categories | in progress |
-| 3 – Discovery | FR8 browse, FR9 keyword search, FR10 filters | in progress |
+The prototype implements FR1-FR10 (Increments 1-3 of the product).
 
-Not implemented in this prototype: FR11–FR20 (messaging, offers, wishlist, business profiles, administration).
+| Increment | Requirement | Files | Owner |
+|---|---|---|---|
+| 1 - Accounts | FR1 register / log in, FR2 profile, FR3 log out | `services/auth_service.py`, `routes/auth.py`, `templates/auth/` | Yassine |
+| 2 - Listings | FR4 publish, FR5 edit / delete own listings, FR6 mark as sold / available again, FR7 categories | `services/listing_service.py`, `routes/listings.py`, `templates/listings/form.html`, `my_listings.html` | Mohamed |
+| 3 - Discovery | FR8 browse + listing details, FR9 keyword search, FR10 filters (category, price, condition, location) | `services/search_service.py`, `repositories/filters.py`, `routes/main.py`, `templates/index.html`, `templates/listings/detail.html` | Yassine |
+| Security | NFR1 passwords hashed with Werkzeug | `services/auth_service.py` | Yassine |
+
+Logging in is required to sell, edit or open the profile; only a listing's owner can edit, delete or change its status. Guests can browse, search and view details.
+
+Not implemented in this prototype: FR11-FR20 (messaging, offers, wishlist, business profiles, administration).

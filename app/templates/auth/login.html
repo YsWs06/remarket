@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Log in{% endblock %}
+{% block content %}
+<div class="form-card">
+  <h1>Log in</h1>
+  <form method="post">
+    <label for="email">Email</label>
+    <input id="email" name="email" type="email" value="{{ form.get('email', '') }}" required autofocus>
+
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" required>
+
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">Log in</button>
+      <span class="muted">New here? <a href="{{ url_for('auth.register') }}">Create an account</a></span>
+    </div>
+  </form>
+</div>
+{% endblock %}

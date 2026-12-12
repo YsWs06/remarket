@@ -30,6 +30,9 @@ class UserRepository:
         ).fetchone()
         return User.from_row(row)
 
+    def count(self):
+        return self.db.get_connection().execute("SELECT COUNT(*) FROM users").fetchone()[0]
+
     def save(self, user: User) -> User:
         conn = self.db.get_connection()
         if user.user_id is None:

@@ -4,36 +4,91 @@
 <section class="hero">
   <h1>Give clothes a second life</h1>
   <p>Buy and sell second-hand, unused and new items from people and small businesses near you.</p>
+  <form class="searchbar" method="get" action="{{ url_for('main.index') }}">
+    <input name="q" value="{{ args.get('q', '') }}" placeholder="Search for jackets, dresses, sneakers…" aria-label="Search">
+    {% for key in ['category', 'min', 'max', 'condition', 'location'] %}
+      {% if args.get(key) %}<input type="hidden" name="{{ key }}" value="{{ args.get(key) }}">{% endif %}
+    {% endfor %}
+    <button class="btn btn-primary" type="submit">Search</button>
+  </form>
 </section>
 
-<section>
-  <div class="section-head">
-    <h2>Latest listings</h2>
-    <span class="muted">{{ listings|length }} item{{ '' if listings|length == 1 else 's' }}</span>
-  </div>
+<div class="browse">
+  <aside class="filters">
+    <form method="get" action="{{ url_for('main.index') }}">
+      {% if args.get('q') %}<input type="hidden" name="q" value="{{ args.get('q') }}">{% endif %}
+      <h3>Filters</h3>
 
-  {% if listings %}
-    <div class="grid">
-      {% for l in listings %}
-        <a class="card" href="{{ url_for('listings.detail', listing_id=l.listing_id) }}">
-          <div class="card-img">
-            {% if l.cover_url %}<img src="{{ l.cover_url }}" alt="{{ l.title }}">{% else %}<span>No photo</span>{% endif %}
-          </div>
-          <div class="card-body">
-            <div class="card-price">{{ "%.2f"|format(l.price) }} TND</div>
-            <div class="card-title">{{ l.title }}</div>
-            <div class="card-meta">
-              <span class="tag tag-{{ l.condition.name|lower }}">{{ l.condition.label }}</span>
-              {% if l.location %}<span class="muted">· {{ l.location }}</span>{% endif %}
+      <label for="f-category">Category</label>
+      <select id="f-category" name="category">
+        <option value="">All categories</option>
+        {% for c in categories %}
+          <option value="{{ c.category_id }}" {% if args.get('category') == c.category_id|string %}selected{% endif %}>
+            {{ c.name if not c.parent_id else '  ' ~ c.name.split(' - ')[-1] }}
+          </option>
+        {% endfor %}
+      </select>
+
+      <label>Price (TND)</label>
+      <div class="price-range">
+        <input name="min" type="number" min="0" step="1" placeholder="Min" value="{{ args.get('min', '') }}">
+        <span>–</span>
+        <input name="max" type="number" min="0" step="1" placeholder="Max" value="{{ args.get('max', '') }}">
+      </div>
+
+      <label for="f-condition">Condition</label>
+      <select id="f-condition" name="condition">
+        <option value="">Any condition</option>
+        {% for cond in conditions %}
+          <option value="{{ cond.name }}" {% if args.get('condition') == cond.name %}selected{% endif %}>{{ cond.label }}</option>
+        {% endfor %}
+      </select>
+
+      <label for="f-location">Location</label>
+      <input id="f-location" name="location" placeholder="e.g. Tunis" value="{{ args.get('location', '') }}">
+
+      <div class="filter-actions">
+        <button class="btn btn-primary" type="submit">Apply</button>
+        {% if filtered %}<a class="btn" href="{{ url_for('main.index') }}">Clear</a>{% endif %}
+      </div>
+    </form>
+  </aside>
+
+  <section class="results">
+    <div class="section-head">
+      <h2>{% if args.get('q') %}Results for “{{ args.get('q') }}”{% elif filtered %}Filtered listings{% else %}Latest listings{% endif %}</h2>
+      <span class="muted">{{ listings|length }} item{{ '' if listings|length == 1 else 's' }}</span>
+    </div>
+
+    {% if listings %}
+      <div class="grid">
+        {% for l in listings %}
+          <a class="card" href="{{ url_for('listings.detail', listing_id=l.listing_id) }}">
+            <div class="card-img">
+              {% if l.cover_url %}<img src="{{ l.cover_url }}" alt="{{ l.title }}">{% else %}<span>No photo</span>{% endif %}
             </div>
-          </div>
-        </a>
-      {% endfor %}
-    </div>
-  {% else %}
-    <div class="empty">
-      <p>No listings yet. Be the first to sell something!</p>
-    </div>
-  {% endif %}
-</section>
+            <div class="card-body">
+              <div class="card-price">{{ "%.2f"|format(l.price) }} TND</div>
+              <div class="card-title">{{ l.title }}</div>
+              <div class="card-meta">
+                <span class="tag tag-{{ l.condition.name|lower }}">{{ l.condition.label }}</span>
+                {% if l.size %}<span class="muted">· {{ l.size }}</span>{% endif %}
+                {% if l.location %}<span class="muted">· {{ l.location }}</span>{% endif %}
+              </div>
+            </div>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty">
+        {% if filtered %}
+          <p>No items match your search.</p>
+          <a class="btn" href="{{ url_for('main.index') }}">Clear filters</a>
+        {% else %}
+          <p>No listings yet. Be the first to sell something!</p>
+        {% endif %}
+      </div>
+    {% endif %}
+  </section>
+</div>
 {% endblock %}
