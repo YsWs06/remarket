@@ -9,9 +9,10 @@
 {% if listings %}
   <div class="mine-list">
     {% for l in listings %}
-      <div class="mine-row {% if not l.is_available() %}is-sold{% endif %}">
+      <div class="mine-row reveal {% if not l.is_available() %}is-sold{% endif %}">
         <a class="mine-img" href="{{ url_for('listings.detail', listing_id=l.listing_id) }}">
           {% if l.cover_url %}<img src="{{ l.cover_url }}" alt="">{% endif %}
+          {% if not l.is_available() %}<span class="ribbon">SOLD</span>{% endif %}
         </a>
         <div class="mine-info">
           <a class="mine-title" href="{{ url_for('listings.detail', listing_id=l.listing_id) }}">{{ l.title }}</a>
@@ -39,7 +40,9 @@
   </div>
 {% else %}
   <div class="empty">
-    <p>You haven't listed anything yet.</p>
+    {% include "partials/empty_art.html" %}
+    <h3>Your rack is empty</h3>
+    <p class="muted">You haven't listed anything yet.</p>
     <a class="btn btn-primary" href="{{ url_for('listings.create') }}">Sell your first item</a>
   </div>
 {% endif %}

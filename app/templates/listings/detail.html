@@ -4,6 +4,7 @@
 <a class="back-link" href="{{ url_for('main.index') }}">← Back to listings</a>
 <div class="detail">
   <div class="detail-photos">
+    {% if not listing.is_available() %}<span class="ribbon ribbon-lg">SOLD</span>{% endif %}
     {% if listing.photos %}
       <img class="detail-main" id="mainPhoto" src="{{ listing.photos[0].url }}" alt="{{ listing.title }}">
       {% if listing.photos|length > 1 %}

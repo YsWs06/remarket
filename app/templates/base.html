@@ -4,9 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% block title %}ReMarket{% endblock %} · ReMarket</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
   <script>
     /* Apply the theme the user chose last time (remembered in this browser) */
+    document.documentElement.classList.add("js");
     (function () {
       try {
         if (localStorage.getItem("remarket-theme") === "burgundy") {
@@ -26,7 +28,15 @@
 <body>
   <header class="topbar">
     <div class="container topbar-inner">
-      <a class="brand" href="{{ url_for('main.index') }}">ReMarket</a>
+      <a class="brand" href="{{ url_for('main.index') }}" aria-label="ReMarket home">
+        <span class="logo-badge">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 7.5a2.8 2.8 0 1 1 2.8 2.8c-1.1 0-2.8.7-2.8 2.1v1.4L6.6 20.6a1.4 1.4 0 0 0 .8 2.6h17.2a1.4 1.4 0 0 0 .8-2.6L16 13.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <span class="wordmark">
+          <span class="wordmark-name"><em>Re</em>Market</span>
+          <span class="wordmark-tag">Pre-loved fashion, new stories</span>
+        </span>
+      </a>
       <nav class="nav">
         <button class="theme-toggle" type="button" onclick="toggleTheme()" title="Switch between bright and burgundy themes">
           <span class="theme-dot"></span> Theme
@@ -55,7 +65,26 @@
   </main>
 
   <footer class="footer">
-    <div class="container">ReMarket · second-hand & new, starting with clothing · HIDE SDA mini-project</div>
+    <div class="container">ReMarket · Pre-loved fashion, new stories · HIDE SDA mini-project</div>
   </footer>
+  <script>
+    /* Fade-in on scroll: cards appear as they enter the screen */
+    (function () {
+      var items = document.querySelectorAll(".reveal");
+      if (!("IntersectionObserver" in window)) {
+        items.forEach(function (el) { el.classList.add("in"); });
+        return;
+      }
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
+        });
+      }, { threshold: 0.12 });
+      items.forEach(function (el, i) {
+        el.style.transitionDelay = (i % 4) * 60 + "ms";
+        io.observe(el);
+      });
+    })();
+  </script>
 </body>
 </html>

@@ -63,7 +63,7 @@
     {% if listings %}
       <div class="grid">
         {% for l in listings %}
-          <a class="card" href="{{ url_for('listings.detail', listing_id=l.listing_id) }}">
+          <a class="card reveal" href="{{ url_for('listings.detail', listing_id=l.listing_id) }}">
             <div class="card-img">
               {% if l.cover_url %}<img src="{{ l.cover_url }}" alt="{{ l.title }}">{% else %}<span>No photo</span>{% endif %}
             </div>
@@ -81,11 +81,14 @@
       </div>
     {% else %}
       <div class="empty">
+        {% include "partials/empty_art.html" %}
         {% if filtered %}
-          <p>No items match your search.</p>
+          <h3>Nothing on this rack</h3>
+          <p class="muted">No items match your search. Try fewer filters.</p>
           <a class="btn" href="{{ url_for('main.index') }}">Clear filters</a>
         {% else %}
-          <p>No listings yet. Be the first to sell something!</p>
+          <h3>The racks are empty</h3>
+          <p class="muted">No listings yet. Be the first to sell something!</p>
         {% endif %}
       </div>
     {% endif %}

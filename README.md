@@ -55,6 +55,7 @@ Requests always flow **routes → services → repositories → database**. No l
 | Pages | Jinja2 templates + HTML/CSS | Built into Flask, no separate frontend build needed |
 | Database | SQLite | No server to install; a single file, enough for a prototype |
 | Security | Werkzeug password hashing | Ships with Flask; satisfies NFR1 |
+| Font | Poppins (bundled in `app/static/fonts`, SIL Open Font License) | Rounded modern headings; bundled so the app works offline |
 | Version control | Git + GitHub | NFR16 |
 
 ## Demo accounts
