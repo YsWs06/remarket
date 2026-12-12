@@ -6,7 +6,7 @@ combines them. The repository does not know which filters exist: each
 strategy brings its own SQL condition.
 """
 from app.database import Database
-from app.models import Listing, ListingStatus
+from app.models import Listing, ListingFactory, ListingStatus
 from app.repositories.photo_repository import PhotoRepository
 
 _BASE_SELECT = """
@@ -23,7 +23,7 @@ class ListingRepository:
         self.photos = PhotoRepository()
 
     def _load(self, rows):
-        listings = [Listing.from_row(r) for r in rows]
+        listings = [ListingFactory.from_row(r) for r in rows]   # FACTORY
         for listing in listings:
             listing.photos = self.photos.find_by_listing(listing.listing_id)
         return listings

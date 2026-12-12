@@ -29,7 +29,9 @@ directly below it, and no layer skips another. No SQL exists outside the data ti
 | | `database/remarket.db` | SQLite file holding users, categories, listings and photos |
 
 `app/models/` holds the domain classes from class diagram A (User, Listing, Photo, Category and the
-ItemCondition / ListingStatus enums). They are shared by the application and data tiers.
+ItemCondition / ListingStatus enums) and `ListingFactory`, which builds Listing objects (Factory pattern).
+They are shared by the application and data tiers: the listing service builds listings from forms
+with the factory, and the listing repository rebuilds them from database rows with it.
 
 ## Component diagram
 
@@ -117,4 +119,4 @@ For the prototype, the server is the developer's own computer (http://127.0.0.1:
 - **Replaceable parts:** the SQLite database could be replaced (e.g. by PostgreSQL) by changing only the data tier; the pages could be replaced by a separate frontend without touching the business logic.
 - **Simple for a prototype:** one application to install and run, no separate frontend build.
 
-See also: `README.md` (how to run, implemented requirements) and `PATTERNS.md` (design patterns).
+See also: `README.md` (how to run, implemented requirements) and `PATTERNS.md` (the four design patterns).

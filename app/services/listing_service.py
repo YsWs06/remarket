@@ -5,6 +5,7 @@ FR7 assign a category.
 
 Uses the REPOSITORY pattern: data access only through ListingRepository,
 PhotoRepository and CategoryRepository. No SQL here.
+Uses the FACTORY pattern: Listing objects are built by ListingFactory.
 """
 import os
 import uuid
@@ -12,7 +13,7 @@ import uuid
 from flask import current_app
 from werkzeug.utils import secure_filename
 
-from app.models import ItemCondition, Listing, ListingStatus, Photo
+from app.models import InvalidListingData, ListingFactory, ListingStatus, Photo
 from app.repositories import CategoryRepository, ListingRepository, PhotoRepository
 
 
@@ -38,14 +39,17 @@ class ListingService:
 
     # ---------- FR4 + FR7: publish ----------
     def create_listing(self, seller_id, form, files):
-        data = self._validate(form)
+        try:
+            listing = ListingFactory.from_form(form, seller_id)      # FACTORY
+        except InvalidListingData as e:
+            raise ListingError(str(e))
+        self._check_category(listing.category_id)
         uploads = [f for f in files if f and f.filename]
         if not uploads:
             raise ListingError("Please add at least one photo.")
         for f in uploads:
             self._check_extension(f.filename)
 
-        listing = Listing(listing_id=None, seller_id=seller_id, **data)
         self.listings.save(listing)
         for f in uploads:                                  # S1: loop upload photos
             listing.add_photo(self._store_photo(listing.listing_id, f))
@@ -54,7 +58,11 @@ class ListingService:
     # ---------- FR5: edit ----------
     def update_listing(self, listing_id, user_id, form, files, remove_photo_ids=()):
         listing = self._get_own_listing(listing_id, user_id)
-        data = self._validate(form)
+        try:
+            data = ListingFactory.fields_from_form(form)             # FACTORY
+        except InvalidListingData as e:
+            raise ListingError(str(e))
+        self._check_category(data["category_id"])
         uploads = [f for f in files if f and f.filename]
         for f in uploads:
             self._check_extension(f.filename)
@@ -103,35 +111,9 @@ class ListingService:
             raise ListingError("You can only change your own listings.")
         return listing
 
-    def _validate(self, form):
-        title = form.get("title", "").strip()
-        if len(title) < 3:
-            raise ListingError("The title must have at least 3 characters.")
-        try:
-            price = round(float(form.get("price", "")), 2)
-        except ValueError:
-            raise ListingError("Please enter a valid price.")
-        if price < 0:
-            raise ListingError("The price cannot be negative.")
-        try:
-            condition = ItemCondition[form.get("condition", "")]
-        except KeyError:
-            raise ListingError("Please choose the item's condition.")
-        try:
-            category = self.categories.find_by_id(int(form.get("category_id", "")))
-        except ValueError:
-            category = None
-        if category is None:                                # FR7
+    def _check_category(self, category_id):                     # FR7
+        if self.categories.find_by_id(category_id) is None:
             raise ListingError("Please choose a category.")
-        return {
-            "title": title,
-            "description": form.get("description", "").strip(),
-            "price": price,
-            "size": form.get("size", "").strip() or None,
-            "condition": condition,
-            "category_id": category.category_id,
-            "location": form.get("location", "").strip() or None,
-        }
 
     @staticmethod
     def _check_extension(filename):

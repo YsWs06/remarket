@@ -1,4 +1,4 @@
-"""Listing domain class (class diagram A)."""
+"""Listing domain class (class diagram A). Built by ListingFactory."""
 from dataclasses import dataclass, field
 from typing import List, Optional
 
@@ -37,24 +37,3 @@ class Listing:
     @property
     def cover_url(self):
         return self.photos[0].url if self.photos else None
-
-    @classmethod
-    def from_row(cls, row):
-        if row is None:
-            return None
-        keys = row.keys()
-        return cls(
-            listing_id=row["listing_id"],
-            seller_id=row["seller_id"],
-            category_id=row["category_id"],
-            title=row["title"],
-            description=row["description"] or "",
-            price=row["price"],
-            size=row["size"],
-            condition=ItemCondition[row["condition"]],
-            status=ListingStatus[row["status"]],
-            location=row["location"],
-            created_at=row["created_at"],
-            seller_name=row["seller_name"] if "seller_name" in keys else None,
-            category_name=row["category_name"] if "category_name" in keys else None,
-        )

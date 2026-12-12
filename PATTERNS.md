@@ -1,11 +1,12 @@
 # Design patterns in ReMarket
 
-ReMarket implements three design patterns: **Singleton**, **Repository** and **Strategy**.
+ReMarket implements four design patterns: **Singleton**, **Factory**, **Repository** and **Strategy**.
 Each one is in the code; this file shows where, why, and an excerpt of each.
 
 | Pattern | Type | File(s) | Requirement it serves |
 |---|---|---|---|
 | Singleton | Creational | `app/database.py` | Data tier: one shared database access point |
+| Factory | Creational | `app/models/listing_factory.py` | FR4 publish, FR5 edit, FR8–FR10 loading listings |
 | Repository | Architectural / data access | `app/repositories/*_repository.py` | NFR15 code split into parts, 3-tier architecture |
 | Strategy | Behavioral | `app/repositories/filters.py` + `app/services/search_service.py` | FR9 keyword search, FR10 filters |
 
@@ -48,7 +49,58 @@ calls `Database.get_instance()`.
 
 ---
 
-## 2. Repository — `app/repositories/`
+## 2. Factory — `app/models/listing_factory.py`
+
+**Problem.** A `Listing` is built from two different sources:
+- a **web form**, when a seller publishes or edits an item (FR4, FR5): every field arrives as text and must be checked and converted (price → number, condition → `ItemCondition` enum, category → id);
+- a **database row**, when the data tier loads listings (FR8–FR10): enums are stored as names and extra fields (seller name, category name) come from joins.
+
+If each part of the code built `Listing` objects itself, these conversions would be repeated and could become inconsistent.
+
+**Solution.** `ListingFactory` is the **single place that knows how to create a Listing**. Callers ask for one
+("from this form", "from this row") and get a ready, valid object. To change how listings are built
+(e.g. a new field), only the factory changes.
+
+```python
+class ListingFactory:
+
+    @staticmethod
+    def from_form(form, seller_id):
+        """Create a new, valid Listing from submitted form fields."""
+        return Listing(listing_id=None, seller_id=seller_id,
+                       **ListingFactory.fields_from_form(form))
+
+    @staticmethod
+    def fields_from_form(form):
+        title = form.get("title", "").strip()
+        if len(title) < 3:
+            raise InvalidListingData("The title must have at least 3 characters.")
+        ...
+        condition = ItemCondition[form.get("condition", "")]
+        ...
+
+    @staticmethod
+    def from_row(row):
+        """Rebuild a Listing loaded by ListingRepository."""
+        return Listing(
+            listing_id=row["listing_id"],
+            ...
+            condition=ItemCondition[row["condition"]],
+            status=ListingStatus[row["status"]],
+            ...
+        )
+```
+
+**Where it is used.**
+- `app/services/listing_service.py`: publishing calls `ListingFactory.from_form(form, seller_id)`; editing calls `ListingFactory.fields_from_form(form)`.
+- `app/repositories/listing_repository.py`: every loaded row becomes a listing through `ListingFactory.from_row(row)`.
+
+**Visible in the app?** Indirectly: on the "Sell an item" form, try a 2-letter title or a price like "abc".
+The error message comes from the factory, which refuses to build an invalid listing.
+
+---
+
+## 3. Repository — `app/repositories/`
 
 **Problem.** If SQL queries were written inside the business logic or the pages, the logic would be
 mixed with database details, the same queries would be repeated, and changing the database
@@ -90,7 +142,7 @@ and in "My listings", because every page gets its data through the same reposito
 
 ---
 
-## 3. Strategy — `app/repositories/filters.py`
+## 4. Strategy — `app/repositories/filters.py`
 
 **Problem.** Users can combine many search filters (keyword, category, price, condition, location),
 and more may be added later (e.g. size). One big `if/else` block building the query would be hard to

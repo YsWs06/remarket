@@ -5,12 +5,32 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% block title %}ReMarket{% endblock %} · ReMarket</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script>
+    /* Apply the theme the user chose last time (remembered in this browser) */
+    (function () {
+      try {
+        if (localStorage.getItem("remarket-theme") === "burgundy") {
+          document.documentElement.setAttribute("data-theme", "burgundy");
+        }
+      } catch (e) {}
+    })();
+    function toggleTheme() {
+      var root = document.documentElement;
+      var next = root.getAttribute("data-theme") === "burgundy" ? "bright" : "burgundy";
+      if (next === "burgundy") root.setAttribute("data-theme", "burgundy");
+      else root.removeAttribute("data-theme");
+      try { localStorage.setItem("remarket-theme", next); } catch (e) {}
+    }
+  </script>
 </head>
 <body>
   <header class="topbar">
     <div class="container topbar-inner">
       <a class="brand" href="{{ url_for('main.index') }}">ReMarket</a>
       <nav class="nav">
+        <button class="theme-toggle" type="button" onclick="toggleTheme()" title="Switch between bright and burgundy themes">
+          <span class="theme-dot"></span> Theme
+        </button>
         <a href="{{ url_for('main.index') }}">Browse</a>
         {% if current_user %}
           <a href="{{ url_for('listings.my_listings') }}">My listings</a>
