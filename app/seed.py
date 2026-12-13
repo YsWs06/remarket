@@ -1,8 +1,9 @@
 """
 Demo data: added on first run when the database has no users,
 so the demo opens on a full marketplace. Goes through the repositories
-like the rest of the application. Photos are generated placeholders
-stored in app/static/demo/.
+like the rest of the application. Photos are real second-hand clothing
+photos from the public-domain (CC0) Clothing dataset by Alexey Grigorev
+(github.com/alexeygrigorev/clothing-dataset), stored in app/static/demo/.
 """
 from werkzeug.security import generate_password_hash
 
@@ -20,17 +21,17 @@ DEMO_USERS = [
 
 # (seller, category, title, description, price, size, condition, location, photo, sold)
 DEMO_LISTINGS = [
-    ("amira", "Clothing - Women", "Blue denim jacket", "Classic denim jacket, worn a few times. No stains or tears.", 45, "M", "VERY_GOOD", "Tunis", "denim-jacket", False),
+    ("amira", "Clothing - Women", "Dark denim shirt", "Classic dark denim shirt, worn a few times. No stains or tears.", 45, "M", "VERY_GOOD", "Tunis", "denim-shirt", False),
     ("amira", "Clothing - Women", "Red summer dress", "Light red dress, perfect for summer evenings. Tags still on.", 70, "S", "NEW_WITH_TAG", "Tunis", "red-dress", False),
-    ("amira", "Clothing - Women", "Floral midi skirt", "Flowy skirt with a floral print, elastic waist.", 30, "M", "GOOD", "La Marsa", "floral-skirt", False),
-    ("amira", "Accessories", "Silk scarf", "Soft silk scarf in pink tones.", 25, None, "VERY_GOOD", "Tunis", "silk-scarf", True),
+    ("amira", "Clothing - Women", "Floral midi skirt", "Flowy skirt with a blue rose print, elastic waist.", 30, "M", "GOOD", "La Marsa", "floral-skirt", False),
+    ("amira", "Accessories", "Knitted bobble hat", "Warm hand-knitted hat in brown tones.", 25, None, "VERY_GOOD", "Tunis", "bobble-hat", True),
     ("youssef", "Clothing - Men", "White cotton T-shirt", "Basic white tee, 100% cotton. Never worn.", 18, "L", "NEW_WITH_TAG", "Sousse", "white-tshirt", False),
-    ("youssef", "Clothing - Men", "Black slim jeans", "Slim fit black jeans, slightly faded.", 40, "32", "GOOD", "Sousse", "black-jeans", False),
-    ("youssef", "Clothing - Men", "Wool winter coat", "Warm camel wool coat, lined. Great for winter.", 120, "L", "VERY_GOOD", "Monastir", "wool-coat", False),
-    ("youssef", "Shoes", "White sneakers", "Comfortable white sneakers, cleaned and ready to wear.", 55, "43", "SATISFACTORY", "Sousse", "sneakers", False),
-    ("youssef", "Clothing - Men", "Striped long-sleeve shirt", "Navy and white striped shirt.", 35, "M", "GOOD", "Sousse", "striped-shirt", True),
-    ("lina", "Accessories", "Leather handbag", "Brown leather handbag with a top handle.", 90, None, "VERY_GOOD", "Sfax", "leather-bag", False),
-    ("lina", "Clothing - Kids", "Kids blue T-shirt", "Blue T-shirt for kids aged 6 to 8.", 12, "6-8 years", "GOOD", "Sfax", "kids-tshirt", False),
+    ("youssef", "Clothing - Men", "Black slim trousers", "Slim fit black trousers, slightly faded.", 40, "32", "GOOD", "Sousse", "black-trousers", False),
+    ("youssef", "Clothing - Men", "Beige spring jacket", "Light beige jacket, lined. Great for spring and autumn.", 80, "L", "VERY_GOOD", "Monastir", "beige-jacket", False),
+    ("youssef", "Shoes", "White canvas sneakers", "Comfortable white canvas sneakers, cleaned and ready to wear.", 55, "43", "SATISFACTORY", "Sousse", "sneakers", False),
+    ("youssef", "Clothing - Men", "Striped long-sleeve sweater", "Black and beige striped sweater.", 35, "M", "GOOD", "Sousse", "striped-sweater", True),
+    ("lina", "Shoes", "Brown leather shoes", "Brown leather lace-up shoes, polished and ready to wear.", 90, "42", "VERY_GOOD", "Sfax", "leather-shoes", False),
+    ("lina", "Clothing - Kids", "Kids blue T-shirt", "Blue printed T-shirt for kids aged 6 to 8.", 12, "6-8 years", "GOOD", "Sfax", "kids-tshirt", False),
     ("lina", "Clothing - Kids", "Girls yellow dress", "Bright yellow dress for girls aged 4 to 5. Never worn.", 28, "4-5 years", "NEW_WITH_TAG", "Sfax", "kids-dress", False),
     ("lina", "Clothing - Women", "Blue mom jeans", "High-waisted blue jeans, relaxed fit.", 38, "38", "SATISFACTORY", "Sfax", "blue-jeans", False),
 ]

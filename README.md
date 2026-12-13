@@ -60,7 +60,7 @@ Requests always flow **routes → services → repositories → database**. No l
 
 ## Demo accounts
 
-On first run the app adds 3 sample users and 13 clothing listings (2 of them sold). All demo accounts use the password **remarket123**.
+On first run the app adds 3 sample users and 13 clothing listings (2 of them sold). Their photos are real second-hand photos from the public-domain [Clothing dataset](https://github.com/alexeygrigorev/clothing-dataset) (CC0). All demo accounts use the password **remarket123**.
 
 | User | Email | City |
 |---|---|---|
