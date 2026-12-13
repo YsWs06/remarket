@@ -7,31 +7,43 @@
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
   <script>
-    /* Apply the theme the user chose last time (remembered in this browser) */
     document.documentElement.classList.add("js");
+    /* Apply the theme the user chose last time (remembered in this browser) */
     (function () {
       try {
         if (localStorage.getItem("remarket-theme") === "burgundy") {
           document.documentElement.setAttribute("data-theme", "burgundy");
         }
+        /* Show the logo splash once per visit */
+        if (!sessionStorage.getItem("remarket-splash")) {
+          document.documentElement.classList.add("show-splash");
+          sessionStorage.setItem("remarket-splash", "1");
+        }
       } catch (e) {}
     })();
     function toggleTheme() {
       var root = document.documentElement;
+      root.classList.add("theme-anim");                     /* smooth colour change */
       var next = root.getAttribute("data-theme") === "burgundy" ? "bright" : "burgundy";
       if (next === "burgundy") root.setAttribute("data-theme", "burgundy");
       else root.removeAttribute("data-theme");
       try { localStorage.setItem("remarket-theme", next); } catch (e) {}
+      setTimeout(function () { root.classList.remove("theme-anim"); }, 600);
     }
   </script>
 </head>
 <body>
+  <div class="splash" aria-hidden="true">
+    <div class="splash-inner">
+      {% with mark_class='splash-mark' %}{% include "partials/logo_mark.html" %}{% endwith %}
+      <div class="splash-name"><em>Re</em>Market</div>
+    </div>
+  </div>
+
   <header class="topbar">
     <div class="container topbar-inner">
       <a class="brand" href="{{ url_for('main.index') }}" aria-label="ReMarket home">
-        <span class="logo-badge">
-          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 7.5a2.8 2.8 0 1 1 2.8 2.8c-1.1 0-2.8.7-2.8 2.1v1.4L6.6 20.6a1.4 1.4 0 0 0 .8 2.6h17.2a1.4 1.4 0 0 0 .8-2.6L16 13.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </span>
+        <span class="logo-badge">{% include "partials/logo_mark.html" %}</span>
         <span class="wordmark">
           <span class="wordmark-name"><em>Re</em>Market</span>
           <span class="wordmark-tag">Pre-loved fashion, new stories</span>
@@ -41,49 +53,89 @@
         <button class="theme-toggle" type="button" onclick="toggleTheme()" title="Switch between bright and burgundy themes">
           <span class="theme-dot"></span> Theme
         </button>
-        <a href="{{ url_for('main.index') }}">Browse</a>
+        <a class="nav-link" href="{{ url_for('main.index') }}">Browse</a>
         {% if current_user %}
-          <a href="{{ url_for('listings.my_listings') }}">My listings</a>
-          <a href="{{ url_for('auth.profile') }}">{{ current_user.username }}</a>
-          <a href="{{ url_for('auth.logout') }}">Log out</a>
+          <a class="nav-link" href="{{ url_for('listings.my_listings') }}">My listings</a>
+          <a class="nav-link" href="{{ url_for('auth.profile') }}">{{ current_user.username }}</a>
+          <a class="nav-link" href="{{ url_for('auth.logout') }}">Log out</a>
           <a class="btn btn-primary" href="{{ url_for('listings.create') }}">+ Sell an item</a>
         {% else %}
-          <a href="{{ url_for('auth.login') }}">Log in</a>
+          <a class="nav-link" href="{{ url_for('auth.login') }}">Log in</a>
           <a class="btn btn-primary" href="{{ url_for('auth.register') }}">Sign up</a>
         {% endif %}
       </nav>
     </div>
   </header>
 
-  <main class="container">
-    {% with messages = get_flashed_messages(with_categories=true) %}
-      {% for category, message in messages %}
-        <div class="flash flash-{{ category }}">{{ message }}</div>
-      {% endfor %}
-    {% endwith %}
+  <main class="container page">
+    <div class="flash-stack">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="flash flash-{{ category }}" role="status">{{ message }}</div>
+        {% endfor %}
+      {% endwith %}
+    </div>
     {% block content %}{% endblock %}
   </main>
 
   <footer class="footer">
-    <div class="container">ReMarket · Pre-loved fashion, new stories · HIDE SDA mini-project</div>
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <span class="logo-badge logo-badge-sm">{% include "partials/logo_mark.html" %}</span>
+        <div>
+          <div class="wordmark-name"><em>Re</em>Market</div>
+          <div class="muted">Pre-loved fashion, new stories</div>
+        </div>
+      </div>
+      <nav class="footer-links">
+        <a href="{{ url_for('main.index') }}">Browse</a>
+        <a href="{{ url_for('listings.create') }}">Sell an item</a>
+        {% if current_user %}<a href="{{ url_for('listings.my_listings') }}">My listings</a>{% else %}<a href="{{ url_for('auth.register') }}">Sign up</a>{% endif %}
+      </nav>
+      <div class="muted footer-note">HIDE · Software Design & Architecture mini-project</div>
+    </div>
   </footer>
+
+  <button class="to-top" type="button" aria-label="Back to top" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">↑</button>
+
   <script>
-    /* Fade-in on scroll: cards appear as they enter the screen */
     (function () {
+      /* Fade-in on scroll: cards appear as they enter the screen */
       var items = document.querySelectorAll(".reveal");
-      if (!("IntersectionObserver" in window)) {
-        items.forEach(function (el) { el.classList.add("in"); });
-        return;
-      }
-      var io = new IntersectionObserver(function (entries) {
-        entries.forEach(function (e) {
-          if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
+      if ("IntersectionObserver" in window) {
+        var io = new IntersectionObserver(function (entries) {
+          entries.forEach(function (e) {
+            if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
+          });
+        }, { threshold: 0.12 });
+        items.forEach(function (el, i) {
+          el.style.transitionDelay = (i % 4) * 70 + "ms";
+          io.observe(el);
         });
-      }, { threshold: 0.12 });
-      items.forEach(function (el, i) {
-        el.style.transitionDelay = (i % 4) * 60 + "ms";
-        io.observe(el);
+      } else {
+        items.forEach(function (el) { el.classList.add("in"); });
+      }
+
+      /* Photos fade in once loaded */
+      document.querySelectorAll("img").forEach(function (img) {
+        if (img.complete) { img.classList.add("loaded"); }
+        else { img.addEventListener("load", function () { img.classList.add("loaded"); }); }
       });
+
+      /* Messages slide in, then fade away after a few seconds */
+      document.querySelectorAll(".flash").forEach(function (f, i) {
+        setTimeout(function () { f.classList.add("hide"); }, 4500 + i * 400);
+        f.addEventListener("click", function () { f.classList.add("hide"); });
+      });
+
+      /* Back-to-top button appears after scrolling */
+      var topBtn = document.querySelector(".to-top");
+      window.addEventListener("scroll", function () {
+        topBtn.classList.toggle("show", window.scrollY > 500);
+      }, { passive: true });
+
+      /* Remove the splash after its animation */
+      setTimeout(function () { document.documentElement.classList.remove("show-splash"); }, 1500);
     })();
   </script>
 </body>

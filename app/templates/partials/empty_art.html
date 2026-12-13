@@ -1,7 +1,5 @@
-{# Empty-state illustration: an empty hanger #}
-<svg class="empty-art" viewBox="0 0 120 120" aria-hidden="true">
-  <circle class="soft" cx="60" cy="62" r="50" fill="currentColor"/>
-  <path d="M60 30a7 7 0 1 1 7 7c-2.8 0-7 1.8-7 5.2V47L28 70a3.5 3.5 0 0 0 2 6.4h60a3.5 3.5 0 0 0 2-6.4L60 47"
-        fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M40 90h40" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 9" opacity=".5"/>
-</svg>
+{# Empty-state illustration: the ReMarket mark on a soft circle #}
+<div class="empty-art">
+  <span class="empty-art-bg"></span>
+  {% with mark_class='empty-mark' %}{% include "partials/logo_mark.html" %}{% endwith %}
+</div>

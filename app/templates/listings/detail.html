@@ -1,5 +1,14 @@
 {% extends "base.html" %}
-{% block title %}{{ listing.title }}{% endblock %}
+{% block title %}{{ listing.title }}<script>
+  /* Crossfade the main photo when a thumbnail is clicked */
+  function swapPhoto(thumb) {
+    var main = document.getElementById("mainPhoto");
+    if (main.src === thumb.src) return;
+    main.classList.remove("swap"); void main.offsetWidth;
+    main.src = thumb.src; main.classList.add("swap");
+  }
+</script>
+{% endblock %}
 {% block content %}
 <a class="back-link" href="{{ url_for('main.index') }}">← Back to listings</a>
 <div class="detail">
@@ -10,7 +19,7 @@
       {% if listing.photos|length > 1 %}
         <div class="detail-thumbs">
           {% for p in listing.photos %}
-            <img src="{{ p.url }}" alt="" onclick="document.getElementById('mainPhoto').src=this.src">
+            <img src="{{ p.url }}" alt="" onclick="swapPhoto(this)">
           {% endfor %}
         </div>
       {% endif %}
@@ -54,4 +63,13 @@
     {% endif %}
   </div>
 </div>
+<script>
+  /* Crossfade the main photo when a thumbnail is clicked */
+  function swapPhoto(thumb) {
+    var main = document.getElementById("mainPhoto");
+    if (main.src === thumb.src) return;
+    main.classList.remove("swap"); void main.offsetWidth;
+    main.src = thumb.src; main.classList.add("swap");
+  }
+</script>
 {% endblock %}

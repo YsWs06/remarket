@@ -2,6 +2,7 @@
 {% block title %}Browse{% endblock %}
 {% block content %}
 <section class="hero">
+  <div class="hero-mark">{% include "partials/logo_mark.html" %}</div>
   <h1>Give clothes a second life</h1>
   <p>Buy and sell second-hand, unused and new items from people and small businesses near you.</p>
   <form class="searchbar" method="get" action="{{ url_for('main.index') }}">

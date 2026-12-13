@@ -74,14 +74,24 @@ h1, h2, h3 { line-height: 1.25; font-weight: 600; letter-spacing: -.2px; }
 .logo-badge { width: 38px; height: 38px; border-radius: 12px; background: var(--primary); color: var(--on-primary);
               display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
               transition: transform .25s ease; }
-.brand:hover .logo-badge { transform: rotate(-8deg); }
-.logo-badge svg { width: 24px; height: 24px; }
+.logo-badge .mark { width: 30px; height: 30px; }
+.logo-badge-sm { width: 34px; height: 34px; border-radius: 10px; }
+.logo-badge-sm .mark { width: 26px; height: 26px; }
+.mark { display: block; overflow: visible; }
+.mark-loop { transform-box: view-box; transform-origin: 24px 24px; }
+.brand:hover .mark-loop { animation: loop-spin .9s cubic-bezier(.5, 0, .3, 1); }
+.brand:hover .logo-badge { transform: none; }
+@keyframes loop-spin { to { transform: rotate(360deg); } }
 .wordmark { display: flex; flex-direction: column; line-height: 1.05; }
 .wordmark-name { font-weight: 700; font-size: 1.3rem; letter-spacing: -.3px; }
 .wordmark-name em { font-style: normal; color: var(--primary); }
 .wordmark-tag { font-family: "Segoe UI", system-ui, sans-serif; font-size: .72rem; color: var(--muted); font-weight: 500; letter-spacing: .3px; }
 .nav { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
 .nav a { color: var(--text); font-weight: 500; }
+.nav-link { position: relative; }
+.nav-link::after { content: ""; position: absolute; left: 0; right: 0; bottom: -4px; height: 2px; border-radius: 2px;
+                   background: var(--primary); transform: scaleX(0); transform-origin: left; transition: transform .25s ease; }
+.nav-link:hover::after { transform: scaleX(1); }
 .nav a:hover { color: var(--primary); }
 
 /* ---------- Buttons ---------- */
@@ -91,6 +101,11 @@ h1, h2, h3 { line-height: 1.25; font-weight: 600; letter-spacing: -.2px; }
        transition: background-color .2s, border-color .2s, color .2s, transform .12s, box-shadow .2s; }
 .btn:active { transform: scale(.97); }
 .btn-primary:hover { box-shadow: 0 6px 16px rgba(106, 20, 48, .22); }
+.btn-primary { position: relative; overflow: hidden; }
+.btn-primary::after { content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.35), transparent); transform: skewX(-20deg);
+  transition: left .6s ease; pointer-events: none; }
+.btn-primary:hover::after { left: 120%; }
 .btn:hover { border-color: var(--primary); color: var(--primary); }
 .btn-primary, .nav a.btn-primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
 .btn-primary:hover, .nav a.btn-primary:hover { background: var(--primary-dark); border-color: var(--primary-dark); color: var(--on-primary); }
@@ -218,17 +233,89 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
 .js .reveal.in { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) {
   .js .reveal { opacity: 1; transform: none; }
-  * { transition: none !important; }
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+  .show-splash .splash { display: none; }
 }
 
 /* ---------- Empty-state illustration ---------- */
-.empty-art { width: 120px; height: 120px; color: var(--primary); margin: 0 auto 8px; display: block; }
-.empty-art .soft { color: var(--blush-2); }
+.empty-art { position: relative; width: 110px; height: 110px; margin: 0 auto 10px; color: var(--primary); }
+.empty-art-bg { position: absolute; inset: 0; border-radius: 50%; background: var(--blush-2); }
+.empty-mark { position: absolute; inset: 18px; width: 74px; height: 74px; }
+.empty-mark .mark-loop { animation: loop-spin 8s linear infinite; }
+
+/* ---------- Page entrance ---------- */
+.page { animation: page-in .5s ease both; }
+@keyframes page-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.hero h1, .hero p, .hero .searchbar { animation: rise .7s cubic-bezier(.2, .7, .2, 1) both; }
+.hero p { animation-delay: .08s; }
+.hero .searchbar { animation-delay: .16s; }
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+
+/* Big logo mark in the hero */
+.hero-mark { position: absolute; right: 36px; top: 50%; width: 190px; height: 190px; margin-top: -95px;
+             color: var(--primary); opacity: .14; pointer-events: none; }
+.hero-mark .mark { width: 100%; height: 100%; }
+.hero-mark .mark-loop { animation: loop-spin 18s linear infinite; }
+
+/* ---------- Photos fade in when loaded ---------- */
+.js img:not(.loaded) { opacity: 0; }
+.js img.loaded { animation: img-in .5s ease both; }
+@keyframes img-in { from { opacity: 0; } to { opacity: 1; } }
+.detail-main.swap { animation: img-in .35s ease both; }
+
+/* ---------- Smooth theme switch ---------- */
+html.theme-anim, html.theme-anim *, html.theme-anim *::before, html.theme-anim *::after {
+  transition: background-color .5s ease, color .5s ease, border-color .5s ease, box-shadow .5s ease !important; }
+
+/* ---------- Messages ---------- */
+.flash { animation: flash-in .45s cubic-bezier(.2, .7, .2, 1) both; cursor: pointer; overflow: hidden;
+         max-height: 80px; transition: opacity .4s, transform .4s, max-height .4s .2s, padding .4s .2s, margin .4s .2s; }
+.flash.hide { opacity: 0; transform: translateY(-8px); max-height: 0; padding-top: 0; padding-bottom: 0; margin-top: 0; }
+@keyframes flash-in { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: none; } }
+
+/* ---------- Logo splash (once per visit) ---------- */
+.splash { display: none; }
+.show-splash .splash { display: flex; position: fixed; inset: 0; z-index: 100; align-items: center; justify-content: center;
+  background: var(--bg); animation: splash-out .5s ease .95s forwards; }
+.splash-inner { text-align: center; color: var(--primary); animation: rise .5s ease both; }
+.splash-mark { width: 92px; height: 92px; margin: 0 auto 10px; }
+.splash-mark .mark-loop { animation: loop-spin 1.1s cubic-bezier(.5, 0, .3, 1) both; }
+.splash-name { font: 700 1.6rem "Poppins", sans-serif; color: var(--text); }
+.splash-name em, .wordmark-name em { font-style: normal; color: var(--primary); }
+@keyframes splash-out { to { opacity: 0; visibility: hidden; } }
+
+/* ---------- Back to top ---------- */
+.to-top { position: fixed; right: 22px; bottom: 22px; width: 44px; height: 44px; border-radius: 50%; border: none;
+          background: var(--primary); color: var(--on-primary); font-size: 1.2rem; cursor: pointer; z-index: 20;
+          box-shadow: 0 6px 18px rgba(0,0,0,.18); opacity: 0; transform: translateY(14px) scale(.9);
+          pointer-events: none; transition: opacity .3s, transform .3s; }
+.to-top.show { opacity: 1; transform: none; pointer-events: auto; }
+.to-top:hover { transform: translateY(-2px); }
+
+/* ---------- Footer ---------- */
+.footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+.footer-brand { display: flex; align-items: center; gap: 12px; }
+.footer-brand .wordmark-name { font-family: "Poppins", sans-serif; font-weight: 700; font-size: 1.05rem; color: var(--text); }
+.footer-links { display: flex; gap: 18px; }
+.footer-links a { color: var(--text); font-weight: 500; }
+.footer-links a:hover { color: var(--primary); }
+.footer-note { width: 100%; font-size: .8rem; }
+
+/* ---------- Logo on forms, 404 ---------- */
+.form-logo { width: 54px; height: 54px; border-radius: 16px; background: var(--primary); color: var(--on-primary);
+             display: flex; align-items: center; justify-content: center; margin-bottom: 14px; }
+.form-logo .mark { width: 40px; height: 40px; }
+.form-card:hover .form-logo .mark-loop { animation: loop-spin 1s cubic-bezier(.5, 0, .3, 1); }
+.notfound { text-align: center; padding: 70px 20px; }
+.notfound-mark { width: 110px; height: 110px; margin: 0 auto 16px; color: var(--primary); }
+.notfound-mark .mark-loop { animation: loop-spin 6s linear infinite; }
 
 /* ---------- Phone ---------- */
 @media (max-width: 760px) {
   .topbar-inner { height: auto; padding: 12px 20px; flex-direction: column; align-items: flex-start; }
   .wordmark-tag { display: none; }
+  .hero-mark { display: none; }
+  .footer-inner { flex-direction: column; align-items: flex-start; }
   .hero { padding: 26px 20px; }
   .hero h1 { font-size: 1.5rem; }
   .browse, .detail { grid-template-columns: 1fr; }

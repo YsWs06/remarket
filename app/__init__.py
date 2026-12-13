@@ -50,4 +50,11 @@ def create_app(config_class=Config):
     app.register_blueprint(auth_bp)
     app.register_blueprint(listings_bp)
 
+    # Branded "not found" page (presentation tier)
+    from flask import render_template
+
+    @app.errorhandler(404)
+    def not_found(error):
+        return render_template("404.html"), 404
+
     return app

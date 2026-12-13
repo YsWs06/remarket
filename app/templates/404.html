@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Not found{% endblock %}
+{% block content %}
+<div class="notfound">
+  {% with mark_class='notfound-mark' %}{% include "partials/logo_mark.html" %}{% endwith %}
+  <h1>This item has moved on</h1>
+  <p class="muted">The page you're looking for doesn't exist, or the listing was removed.</p>
+  <a class="btn btn-primary" href="{{ url_for('main.index') }}">Back to the racks</a>
+</div>
+{% endblock %}
