@@ -134,6 +134,45 @@
         topBtn.classList.toggle("show", window.scrollY > 500);
       }, { passive: true });
 
+      /* Spinnable logo: drag the loop to turn it; it keeps its momentum, then
+         slows back to a gentle idle spin */
+      var spinners = document.querySelectorAll(".spinnable");
+      if (spinners.length && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        document.documentElement.classList.add("spin-ready");
+        spinners.forEach(function (el) {
+          var loop = el.querySelector(".mark-loop");
+          if (!loop) return;
+          var angle = 0, velocity = 0, idle = 0.35, dragging = false, last = 0, lastTime = 0;
+          function pointerAngle(e) {
+            var r = el.getBoundingClientRect();
+            return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI;
+          }
+          el.addEventListener("pointerdown", function (e) {
+            dragging = true; velocity = 0; last = pointerAngle(e); lastTime = performance.now();
+            el.classList.add("dragging"); el.setPointerCapture(e.pointerId); e.preventDefault();
+          });
+          el.addEventListener("pointermove", function (e) {
+            if (!dragging) return;
+            var a = pointerAngle(e), d = a - last;
+            if (d > 180) d -= 360; if (d < -180) d += 360;
+            var now = performance.now();
+            angle += d; velocity = d / Math.max(now - lastTime, 1) * 16;   /* degrees per frame */
+            last = a; lastTime = now;
+          });
+          function release() { dragging = false; el.classList.remove("dragging"); }
+          el.addEventListener("pointerup", release);
+          el.addEventListener("pointercancel", release);
+          (function frame() {
+            if (!dragging) {
+              velocity += ((velocity >= 0 ? idle : -idle) - velocity) * 0.02;   /* ease back to idle */
+              angle += velocity;
+            }
+            loop.style.transform = "rotate(" + angle + "deg)";
+            requestAnimationFrame(frame);
+          })();
+        });
+      }
+
       /* Remove the splash after its animation */
       setTimeout(function () { document.documentElement.classList.remove("show-splash"); }, 1500);
     })();

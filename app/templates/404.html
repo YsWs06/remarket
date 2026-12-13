@@ -2,7 +2,7 @@
 {% block title %}Not found{% endblock %}
 {% block content %}
 <div class="notfound">
-  {% with mark_class='notfound-mark' %}{% include "partials/logo_mark.html" %}{% endwith %}
+  <div class="spinnable notfound-spin" title="Spin me">{% with mark_class='notfound-mark' %}{% include "partials/logo_mark.html" %}{% endwith %}</div>
   <h1>This item has moved on</h1>
   <p class="muted">The page you're looking for doesn't exist, or the listing was removed.</p>
   <a class="btn btn-primary" href="{{ url_for('main.index') }}">Back to the racks</a>

@@ -120,7 +120,7 @@ h1, h2, h3 { line-height: 1.25; font-weight: 600; letter-spacing: -.2px; }
   background-color: var(--primary); opacity: .07;
   -webkit-mask-image: url("../img/pattern.svg"); mask-image: url("../img/pattern.svg");
   -webkit-mask-size: 92px 92px; mask-size: 92px 92px; }
-.hero > * { position: relative; }
+.hero > *:not(.hero-mark) { position: relative; z-index: 2; }
 .hero h1 { margin: 0 0 6px; font-size: 2rem; color: var(--primary); }
 .hero p { margin: 0 0 20px; color: var(--soft-text); max-width: 560px; }
 .searchbar { display: flex; gap: 10px; max-width: 620px; }
@@ -251,11 +251,18 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
 .hero .searchbar { animation-delay: .16s; }
 @keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 
-/* Big logo mark in the hero */
+/* Big logo mark in the hero (the loop can be spun by the user) */
 .hero-mark { position: absolute; right: 36px; top: 50%; width: 190px; height: 190px; margin-top: -95px;
-             color: var(--primary); opacity: .14; pointer-events: none; }
+             color: var(--primary); opacity: .16; transition: opacity .3s ease; z-index: 1; }
+.hero-mark:hover, .hero-mark.dragging { opacity: .4; }
 .hero-mark .mark { width: 100%; height: 100%; }
 .hero-mark .mark-loop { animation: loop-spin 18s linear infinite; }
+
+/* ---------- Spinnable logo loop ---------- */
+.spinnable { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.spinnable.dragging { cursor: grabbing; }
+.spin-ready .spinnable .mark-loop { animation: none !important; will-change: transform; }
+.notfound-spin { display: inline-block; }
 
 /* ---------- Photos fade in when loaded ---------- */
 .js img:not(.loaded) { opacity: 0; }
