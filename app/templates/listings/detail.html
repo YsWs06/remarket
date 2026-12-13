@@ -1,30 +1,34 @@
 {% extends "base.html" %}
-{% block title %}{{ listing.title }}<script>
-  /* Crossfade the main photo when a thumbnail is clicked */
-  function swapPhoto(thumb) {
-    var main = document.getElementById("mainPhoto");
-    if (main.src === thumb.src) return;
-    main.classList.remove("swap"); void main.offsetWidth;
-    main.src = thumb.src; main.classList.add("swap");
-  }
-</script>
-{% endblock %}
+{% block title %}{{ listing.title }}{% endblock %}
 {% block content %}
 <a class="back-link" href="{{ url_for('main.index') }}">← Back to listings</a>
 <div class="detail">
   <div class="detail-photos">
-    {% if not listing.is_available() %}<span class="ribbon ribbon-lg">SOLD</span>{% endif %}
     {% if listing.photos %}
-      <img class="detail-main" id="mainPhoto" src="{{ listing.photos[0].url }}" alt="{{ listing.title }}">
-      {% if listing.photos|length > 1 %}
+      {% set many = listing.photos|length > 1 %}
+      <div class="detail-stage shimmer" id="stage" title="Click to enlarge">
+        {% if not listing.is_available() %}<span class="ribbon ribbon-lg">SOLD</span>{% endif %}
+        <img class="detail-main morph" id="mainPhoto" src="{{ listing.photos[0].url }}" alt="{{ listing.title }}"
+             style="view-transition-name: photo-{{ listing.listing_id }}">
+        {% if many %}
+          <button class="stage-btn stage-prev" type="button" aria-label="Previous photo" data-step="-1">‹</button>
+          <button class="stage-btn stage-next" type="button" aria-label="Next photo" data-step="1">›</button>
+          <span class="stage-count" id="stageCount">1 / {{ listing.photos|length }}</span>
+        {% endif %}
+        <span class="stage-zoom">⤢ Enlarge</span>
+      </div>
+      {% if many %}
         <div class="detail-thumbs">
           {% for p in listing.photos %}
-            <img src="{{ p.url }}" alt="" onclick="swapPhoto(this)">
+            <img src="{{ p.url }}" alt="Photo {{ loop.index }}" data-index="{{ loop.index0 }}" class="{{ 'active' if loop.first }}">
           {% endfor %}
         </div>
       {% endif %}
     {% else %}
-      <div class="detail-main detail-nophoto">No photo</div>
+      <div class="detail-stage">
+        {% if not listing.is_available() %}<span class="ribbon ribbon-lg">SOLD</span>{% endif %}
+        <div class="detail-main detail-nophoto">No photo</div>
+      </div>
     {% endif %}
   </div>
 
@@ -51,7 +55,7 @@
       <div class="form-actions">
         <a class="btn" href="{{ url_for('listings.edit', listing_id=listing.listing_id) }}">Edit</a>
         {% if listing.is_available() %}
-          <form method="post" action="{{ url_for('listings.mark_sold', listing_id=listing.listing_id) }}">
+          <form method="post" action="{{ url_for('listings.mark_sold', listing_id=listing.listing_id) }}" data-stamp="#stage">
             <button class="btn btn-primary" type="submit">Mark as sold</button>
           </form>
         {% else %}
@@ -63,13 +67,70 @@
     {% endif %}
   </div>
 </div>
+
+{% if listing.photos %}
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Photos of {{ listing.title }}">
+  <button class="lb-btn lb-close" type="button" aria-label="Close">×</button>
+  {% if listing.photos|length > 1 %}
+    <button class="lb-btn lb-prev" type="button" aria-label="Previous photo">‹</button>
+    <button class="lb-btn lb-next" type="button" aria-label="Next photo">›</button>
+  {% endif %}
+  <img id="lbPhoto" src="{{ listing.photos[0].url }}" alt="{{ listing.title }}">
+  <span class="lb-count" id="lbCount"></span>
+</div>
+
 <script>
-  /* Crossfade the main photo when a thumbnail is clicked */
-  function swapPhoto(thumb) {
-    var main = document.getElementById("mainPhoto");
-    if (main.src === thumb.src) return;
-    main.classList.remove("swap"); void main.offsetWidth;
-    main.src = thumb.src; main.classList.add("swap");
-  }
+  /* Photo gallery: thumbnails, arrows, keyboard, swipe, and a full-screen lightbox */
+  (function () {
+    var urls = {{ listing.photos|map(attribute='url')|list|tojson }};
+    var i = 0;
+    var main = document.getElementById("mainPhoto"), stage = document.getElementById("stage");
+    var lb = document.getElementById("lightbox"), lbImg = document.getElementById("lbPhoto");
+    var count = document.getElementById("stageCount"), lbCount = document.getElementById("lbCount");
+    var thumbs = document.querySelectorAll(".detail-thumbs img");
+
+    function show(n) {
+      i = (n + urls.length) % urls.length;
+      if (main.getAttribute("src") !== urls[i]) {
+        main.classList.remove("swap"); void main.offsetWidth;
+        main.src = urls[i]; main.classList.add("swap");
+      }
+      lbImg.src = urls[i];
+      thumbs.forEach(function (t, k) { t.classList.toggle("active", k === i); });
+      if (count) count.textContent = (i + 1) + " / " + urls.length;
+      lbCount.textContent = urls.length > 1 ? (i + 1) + " / " + urls.length : "";
+    }
+    function open() { lb.classList.add("open"); document.body.style.overflow = "hidden"; lb.querySelector(".lb-close").focus(); }
+    function close() { lb.classList.remove("open"); document.body.style.overflow = ""; }
+
+    thumbs.forEach(function (t) { t.addEventListener("click", function () { show(+t.dataset.index); }); });
+    stage.querySelectorAll(".stage-btn").forEach(function (b) {
+      b.addEventListener("click", function (e) { e.stopPropagation(); show(i + (+b.dataset.step)); });
+    });
+    stage.addEventListener("click", open);
+    lb.querySelector(".lb-close").addEventListener("click", close);
+    lb.addEventListener("click", function (e) { if (e.target === lb) close(); });
+    var p = lb.querySelector(".lb-prev"), nx = lb.querySelector(".lb-next");
+    if (p) p.addEventListener("click", function () { show(i - 1); });
+    if (nx) nx.addEventListener("click", function () { show(i + 1); });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && lb.classList.contains("open")) close();
+      if (urls.length < 2) return;
+      if (e.key === "ArrowLeft") show(i - 1);
+      if (e.key === "ArrowRight") show(i + 1);
+    });
+    var x0 = null;                                                     /* swipe on phones */
+    [stage, lb].forEach(function (el) {
+      el.addEventListener("touchstart", function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+      el.addEventListener("touchend", function (e) {
+        if (x0 === null || urls.length < 2) return;
+        var dx = e.changedTouches[0].clientX - x0;
+        if (Math.abs(dx) > 40) show(i + (dx < 0 ? 1 : -1));
+        x0 = null;
+      });
+    });
+    show(0);
+  })();
 </script>
+{% endif %}
 {% endblock %}

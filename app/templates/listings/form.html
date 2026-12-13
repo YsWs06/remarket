@@ -1,67 +1,266 @@
 {% extends "base.html" %}
 {% block title %}{{ 'Edit listing' if listing else 'Sell an item' }}{% endblock %}
 {% block content %}
-<div class="form-card form-wide">
-  <h1>{{ 'Edit your listing' if listing else 'Sell an item' }}</h1>
-  <form method="post" enctype="multipart/form-data">
-    <label for="photos">Photos {% if not listing %}<span class="muted">(at least one)</span>{% endif %}</label>
-    {% if listing and listing.photos %}
-      <div class="photo-edit">
-        {% for p in listing.photos %}
-          <label class="photo-thumb">
-            <img src="{{ p.url }}" alt="">
-            <span><input type="checkbox" name="remove_photo" value="{{ p.photo_id }}"> Remove</span>
-          </label>
-        {% endfor %}
-      </div>
-    {% endif %}
-    <input id="photos" name="photos" type="file" accept=".png,.jpg,.jpeg,.webp" multiple {% if not listing %}required{% endif %}>
+<div class="sell-layout">
+  <div class="form-card">
+    <h1>{{ 'Edit your listing' if listing else 'Sell an item' }}</h1>
+    <form method="post" enctype="multipart/form-data" id="sellForm" data-mode="{{ 'edit' if listing else 'create' }}">
 
-    <label for="title">Title</label>
-    <input id="title" name="title" value="{{ form.get('title', '') }}" required minlength="3" placeholder="e.g. Blue denim jacket">
-
-    <label for="description">Description</label>
-    <textarea id="description" name="description" rows="4" placeholder="Brand, material, any defects…">{{ form.get('description', '') }}</textarea>
-
-    <div class="form-row">
-      <div>
-        <label for="category_id">Category</label>
-        <select id="category_id" name="category_id" required>
-          <option value="">Choose…</option>
-          {% for c in categories %}
-            <option value="{{ c.category_id }}" {% if form.get('category_id')|string == c.category_id|string %}selected{% endif %}>{{ c.name }}</option>
+      <label for="photos">Photos {% if not listing %}<span class="muted">(at least one)</span>{% endif %}</label>
+      {% if listing and listing.photos %}
+        <div class="photo-edit" id="existingPhotos">
+          {% for p in listing.photos %}
+            <label class="photo-thumb" title="Click to remove this photo">
+              <img src="{{ p.url }}" alt="">
+              <input type="checkbox" name="remove_photo" value="{{ p.photo_id }}" data-url="{{ p.url }}">
+              <span class="pt-label"><span class="pt-keep">Remove</span><span class="pt-gone">Undo</span></span>
+            </label>
           {% endfor %}
-        </select>
+        </div>
+      {% endif %}
+      <div class="dropzone" id="dropzone">
+        <input id="photos" name="photos" type="file" accept=".png,.jpg,.jpeg,.webp" multiple {% if not listing %}required{% endif %}>
+        <div class="dz-icon"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></div>
+        <div class="dz-title">Drag photos here or <u>browse</u></div>
+        <div class="dz-hint">PNG, JPG or WEBP · {{ 'add more photos' if listing else 'the first one is the cover' }}</div>
       </div>
-      <div>
-        <label for="condition">Condition</label>
-        <select id="condition" name="condition" required>
-          <option value="">Choose…</option>
-          {% for cond in conditions %}
-            <option value="{{ cond.name }}" {% if form.get('condition') == cond.name %}selected{% endif %}>{{ cond.label }}</option>
-          {% endfor %}
-        </select>
+      <div class="dz-previews" id="dzPreviews"></div>
+      <div class="field-msg" id="msg-photos"></div>
+
+      <label for="title">Title</label>
+      <input id="title" name="title" value="{{ form.get('title', '') }}" required minlength="3" placeholder="e.g. Blue denim jacket">
+      <div class="field-msg" id="msg-title"></div>
+
+      <label for="description">Description</label>
+      <textarea id="description" name="description" rows="4" placeholder="Brand, material, any defects…">{{ form.get('description', '') }}</textarea>
+
+      <div class="form-row">
+        <div>
+          <label for="category_id">Category</label>
+          <select id="category_id" name="category_id" required>
+            <option value="">Choose…</option>
+            {% for c in categories %}
+              <option value="{{ c.category_id }}" {% if form.get('category_id')|string == c.category_id|string %}selected{% endif %}>{{ c.name }}</option>
+            {% endfor %}
+          </select>
+          <div class="field-msg" id="msg-category_id"></div>
+        </div>
+        <div>
+          <label for="condition">Condition</label>
+          <select id="condition" name="condition" required>
+            <option value="">Choose…</option>
+            {% for cond in conditions %}
+              <option value="{{ cond.name }}" {% if form.get('condition') == cond.name %}selected{% endif %}>{{ cond.label }}</option>
+            {% endfor %}
+          </select>
+          <div class="field-msg" id="msg-condition"></div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div>
+          <label for="price">Price (TND)</label>
+          <input id="price" name="price" type="number" min="0" step="0.5" value="{{ form.get('price', '') }}" required>
+          <div class="field-msg" id="msg-price"></div>
+        </div>
+        <div>
+          <label for="size">Size</label>
+          <input id="size" name="size" value="{{ form.get('size', '') }}" placeholder="e.g. M, 40">
+        </div>
+      </div>
+
+      <label for="location">Location</label>
+      <input id="location" name="location" value="{{ form.get('location', current_user.city or '') }}" placeholder="e.g. Tunis">
+
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit">{{ 'Save changes' if listing else 'Publish' }}</button>
+        <a class="btn" href="{{ url_for('listings.my_listings') if listing else url_for('main.index') }}">Cancel</a>
+      </div>
+    </form>
+  </div>
+
+  {# Live preview: the card exactly as buyers will see it on the browse page #}
+  <aside class="preview" aria-label="Live preview">
+    <div class="preview-label">Live preview</div>
+    <div class="card">
+      <div class="card-img" id="pvImg">
+        <span class="cond-badge" id="pvBadge" hidden></span>
+        <div class="preview-empty" id="pvEmpty">
+          <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10.5" r="1.8"/><path d="M21 16l-5-5-8 8"/></svg>
+          <span>Your cover photo</span>
+        </div>
+        <img id="pvPhoto" class="morph" alt="" hidden>
+      </div>
+      <div class="card-body">
+        <div class="card-price" id="pvPrice"></div>
+        <div class="card-title" id="pvTitle"></div>
+        <div class="card-meta muted" id="pvMeta"></div>
       </div>
     </div>
-
-    <div class="form-row">
-      <div>
-        <label for="price">Price (TND)</label>
-        <input id="price" name="price" type="number" min="0" step="0.5" value="{{ form.get('price', '') }}" required>
-      </div>
-      <div>
-        <label for="size">Size</label>
-        <input id="size" name="size" value="{{ form.get('size', '') }}" placeholder="e.g. M, 40">
-      </div>
-    </div>
-
-    <label for="location">Location</label>
-    <input id="location" name="location" value="{{ form.get('location', current_user.city or '') }}" placeholder="e.g. Tunis">
-
-    <div class="form-actions">
-      <button class="btn btn-primary" type="submit">{{ 'Save changes' if listing else 'Publish' }}</button>
-      <a class="btn" href="{{ url_for('listings.my_listings') if listing else url_for('main.index') }}">Cancel</a>
-    </div>
-  </form>
+    <p class="preview-note muted">This is how buyers will see your item.</p>
+  </aside>
 </div>
+
+<script>
+  (function () {
+    var form = document.getElementById("sellForm");
+    var isCreate = form.dataset.mode === "create";
+    var input = document.getElementById("photos"), zone = document.getElementById("dropzone");
+    var thumbs = document.getElementById("dzPreviews");
+    var existing = Array.prototype.slice.call(document.querySelectorAll('#existingPhotos input[name="remove_photo"]'));
+    var canMerge = typeof DataTransfer === "function";
+    var files = [];                                  /* new photos chosen in this visit */
+    var OK_TYPES = /\.(png|jpe?g|webp)$/i;
+
+    /* ---------- Photos: drag & drop, add more, remove ---------- */
+    function syncInput() {
+      if (!canMerge) return;
+      var dt = new DataTransfer();
+      files.forEach(function (f) { dt.items.add(f); });
+      input.files = dt.files;
+    }
+    function keptExisting() { return existing.filter(function (c) { return !c.checked; }); }
+    function renderThumbs() {
+      thumbs.querySelectorAll("img").forEach(function (im) { URL.revokeObjectURL(im.src); });
+      thumbs.innerHTML = "";
+      var coverIsNew = keptExisting().length === 0;
+      files.forEach(function (f, k) {
+        var d = document.createElement("div");
+        d.className = "dz-thumb";
+        d.style.animationDelay = k * 40 + "ms";
+        var im = document.createElement("img");
+        im.className = "loaded"; im.alt = f.name; im.src = URL.createObjectURL(f);
+        d.appendChild(im);
+        if (coverIsNew && k === 0) d.insertAdjacentHTML("beforeend", '<span class="dz-cover">Cover</span>');
+        if (canMerge) {
+          var x = document.createElement("button");
+          x.type = "button"; x.className = "dz-remove"; x.textContent = "×";
+          x.setAttribute("aria-label", "Remove " + f.name);
+          x.addEventListener("click", function () { files.splice(k, 1); syncInput(); renderThumbs(); touched.photos = true; check("photos"); preview(); });
+          d.appendChild(x);
+        }
+        thumbs.appendChild(d);
+      });
+    }
+    input.addEventListener("change", function () {
+      var picked = Array.prototype.slice.call(input.files);
+      if (canMerge) {
+        picked.forEach(function (f) {
+          var dup = files.some(function (g) { return g.name === f.name && g.size === f.size; });
+          if (!dup) files.push(f);
+        });
+        syncInput();
+      } else { files = picked; }
+      renderThumbs(); touched.photos = true; check("photos"); preview();
+    });
+    ["dragenter", "dragover"].forEach(function (ev) {
+      zone.addEventListener(ev, function () { zone.classList.add("over"); });
+    });
+    ["dragleave", "drop"].forEach(function (ev) {
+      zone.addEventListener(ev, function () { zone.classList.remove("over"); });
+    });
+    existing.forEach(function (c) {
+      c.addEventListener("change", function () { renderThumbs(); touched.photos = true; check("photos"); preview(); });
+    });
+
+    /* ---------- Live checks: the same rules and messages as ListingFactory / ListingService.
+       The server still checks everything; this only gives instant feedback. ---------- */
+    var rules = {
+      photos: function () {
+        if (files.some(function (f) { return !OK_TYPES.test(f.name); })) return "Photos must be PNG, JPG or WEBP images.";
+        if (files.length + keptExisting().length === 0)
+          return isCreate ? "Please add at least one photo." : "A listing needs at least one photo.";
+        return "";
+      },
+      title: function (v) { return v.trim().length < 3 ? "The title must have at least 3 characters." : ""; },
+      category_id: function (v) { return v ? "" : "Please choose a category."; },
+      condition: function (v) { return v ? "" : "Please choose the item's condition."; },
+      price: function (v) {
+        if (v.trim() === "" || isNaN(parseFloat(v))) return "Please enter a valid price.";
+        return parseFloat(v) < 0 ? "The price cannot be negative." : "";
+      }
+    };
+    var touched = {};
+    function fieldEl(name) { return name === "photos" ? zone : document.getElementById(name); }
+    function check(name) {
+      var el = fieldEl(name), msgBox = document.getElementById("msg-" + name);
+      var value = name === "photos" ? "" : el.value;
+      var msg = rules[name](value);
+      var show = touched[name];
+      el.classList.toggle("is-invalid", !!(show && msg));
+      if (name !== "photos") el.classList.toggle("is-valid", !!(show && !msg));
+      var html = show && msg ? "<span>" + msg + "</span>" : "";
+      if (name === "title") {
+        var n = value.trim().length;
+        if (n) html = (html || (n >= 3 ? '<span class="ok">Looks good</span>' : "")) +
+                      '<span class="counter">' + n + " character" + (n === 1 ? "" : "s") + "</span>";
+      }
+      msgBox.innerHTML = html;
+      return !msg;
+    }
+    Object.keys(rules).forEach(function (name) {
+      if (name === "photos") return;
+      var el = document.getElementById(name);
+      el.addEventListener("blur", function () { touched[name] = true; check(name); });
+      el.addEventListener("change", function () { touched[name] = true; check(name); });
+      el.addEventListener("input", function () { if (name === "title") touched.title = touched.title || el.value.trim().length >= 3; check(name); });
+    });
+    form.noValidate = true;                          /* our messages replace the browser's bubbles */
+    form.addEventListener("submit", function (e) {
+      var firstBad = null;
+      Object.keys(rules).forEach(function (name) {
+        touched[name] = true;
+        if (!check(name) && !firstBad) firstBad = fieldEl(name);
+      });
+      if (firstBad) {
+        e.preventDefault();
+        var card = form.closest(".form-card");
+        card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake");
+        firstBad.scrollIntoView({ behavior: "smooth", block: "center" });
+        (firstBad === zone ? input : firstBad).focus({ preventScroll: true });
+      }
+    });
+
+    /* ---------- Live preview ---------- */
+    var pv = {
+      img: document.getElementById("pvPhoto"), empty: document.getElementById("pvEmpty"),
+      badge: document.getElementById("pvBadge"), price: document.getElementById("pvPrice"),
+      title: document.getElementById("pvTitle"), meta: document.getElementById("pvMeta")
+    };
+    var lastKey = undefined, coverUrl = null;
+    function pop(el) { el.classList.remove("pv-pop"); void el.offsetWidth; el.classList.add("pv-pop"); }
+    function preview() {
+      var kept = keptExisting(), key = null;
+      if (kept.length) key = kept[0].dataset.url;                         /* a photo already saved */
+      else if (files.length && OK_TYPES.test(files[0].name)) key = files[0]; /* a new photo */
+      if (key !== lastKey) {
+        lastKey = key;
+        if (coverUrl) { URL.revokeObjectURL(coverUrl); coverUrl = null; }
+        var src = typeof key === "string" ? key : key ? (coverUrl = URL.createObjectURL(key)) : null;
+        pv.img.hidden = !src; pv.empty.hidden = !!src;
+        if (src) { pv.img.src = src; pop(pv.img); }
+      }
+      var t = document.getElementById("title").value.trim();
+      pv.title.textContent = t || "Your item title";
+      pv.title.classList.toggle("placeholder", !t);
+      var p = parseFloat(document.getElementById("price").value);
+      var badPrice = isNaN(p) || p < 0;
+      pv.price.textContent = badPrice ? "— TND" : p.toFixed(2) + " TND";
+      pv.price.classList.toggle("placeholder", badPrice);
+      var cond = document.getElementById("condition");
+      pv.badge.hidden = !cond.value;
+      if (cond.value) {
+        pv.badge.className = "cond-badge tag-" + cond.value.toLowerCase();
+        pv.badge.textContent = cond.options[cond.selectedIndex].text.trim();
+      }
+      var size = document.getElementById("size").value.trim(), loc = document.getElementById("location").value.trim();
+      pv.meta.textContent = [size ? "Size " + size : "", loc].filter(Boolean).join(" · ");
+    }
+    ["title", "price", "condition", "size", "location"].forEach(function (id) {
+      document.getElementById(id).addEventListener("input", preview);
+      document.getElementById(id).addEventListener("change", preview);
+    });
+    preview();
+  })();
+</script>
 {% endblock %}

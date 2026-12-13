@@ -7,11 +7,21 @@
 </div>
 
 {% if listings %}
+  {% set ns = namespace(available=0, sold=0) %}
+  {% for l in listings %}{% if l.is_available() %}{% set ns.available = ns.available + 1 %}{% else %}{% set ns.sold = ns.sold + 1 %}{% endif %}{% endfor %}
+  <div class="tabs" role="tablist" aria-label="Filter my listings">
+    <span class="tab-glider" aria-hidden="true"></span>
+    <button class="tab active" type="button" role="tab" aria-selected="true" data-tab="all">All<span class="tab-n">{{ listings|length }}</span></button>
+    <button class="tab" type="button" role="tab" aria-selected="false" data-tab="available">Available<span class="tab-n">{{ ns.available }}</span></button>
+    <button class="tab" type="button" role="tab" aria-selected="false" data-tab="sold">Sold<span class="tab-n">{{ ns.sold }}</span></button>
+  </div>
+  <div class="tab-empty muted" id="tabEmpty">Nothing here yet.</div>
+
   <div class="mine-list">
     {% for l in listings %}
-      <div class="mine-row reveal {% if not l.is_available() %}is-sold{% endif %}">
-        <a class="mine-img" href="{{ url_for('listings.detail', listing_id=l.listing_id) }}">
-          {% if l.cover_url %}<img src="{{ l.cover_url }}" alt="">{% endif %}
+      <div class="mine-row reveal {% if not l.is_available() %}is-sold{% endif %}" data-status="{{ 'available' if l.is_available() else 'sold' }}" data-stamp-scope>
+        <a class="mine-img shimmer" href="{{ url_for('listings.detail', listing_id=l.listing_id) }}">
+          {% if l.cover_url %}<img class="morph" src="{{ l.cover_url }}" alt="" style="view-transition-name: photo-{{ l.listing_id }}">{% endif %}
           {% if not l.is_available() %}<span class="ribbon">SOLD</span>{% endif %}
         </a>
         <div class="mine-info">
@@ -21,7 +31,7 @@
         </div>
         <div class="mine-actions">
           {% if l.is_available() %}
-            <form method="post" action="{{ url_for('listings.mark_sold', listing_id=l.listing_id) }}">
+            <form method="post" action="{{ url_for('listings.mark_sold', listing_id=l.listing_id) }}" data-stamp=".mine-img">
               <button class="btn btn-small" type="submit">Mark as sold</button>
             </form>
           {% else %}
@@ -38,6 +48,46 @@
       </div>
     {% endfor %}
   </div>
+<script>
+  /* Tabs: All / Available / Sold, with a sliding highlight. The choice is kept in the URL (#sold). */
+  (function () {
+    var tabs = document.querySelectorAll(".tab"), glider = document.querySelector(".tab-glider");
+    var rows = document.querySelectorAll(".mine-row"), empty = document.getElementById("tabEmpty");
+    function select(name, animate) {
+      var shown = 0;
+      tabs.forEach(function (t) {
+        var on = t.dataset.tab === name;
+        t.classList.toggle("active", on); t.setAttribute("aria-selected", String(on));
+        if (on) { glider.style.width = t.offsetWidth + "px"; glider.style.transform = "translateX(" + t.offsetLeft + "px)"; }
+      });
+      rows.forEach(function (r) {
+        var visible = name === "all" || r.dataset.status === name;
+        r.classList.toggle("tab-hidden", !visible);
+        r.classList.remove("tab-in");
+        if (visible) {
+          shown++;
+          if (animate) { void r.offsetWidth; r.classList.add("tab-in"); r.style.animationDelay = (shown - 1) * 40 + "ms"; }
+        }
+      });
+      empty.classList.toggle("show", shown === 0);
+      empty.textContent = name === "sold" ? "No sold items yet." : "No items available right now.";
+    }
+    tabs.forEach(function (t) {
+      t.addEventListener("click", function () {
+        select(t.dataset.tab, true);
+        history.replaceState(null, "", t.dataset.tab === "all" ? location.pathname : "#" + t.dataset.tab);
+      });
+    });
+    glider.style.transition = "none";
+    var start = location.hash.slice(1);
+    select(["available", "sold"].indexOf(start) >= 0 ? start : "all", false);
+    void glider.offsetWidth; glider.style.transition = "";
+    document.fonts && document.fonts.ready.then(function () {
+      var a = document.querySelector(".tab.active");
+      glider.style.width = a.offsetWidth + "px"; glider.style.transform = "translateX(" + a.offsetLeft + "px)";
+    });
+  })();
+</script>
 {% else %}
   <div class="empty">
     {% include "partials/empty_art.html" %}

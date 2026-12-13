@@ -1,5 +1,30 @@
 {% extends "base.html" %}
 {% block title %}Browse{% endblock %}
+
+{# Link to this page keeping the current search, minus `drop`, plus `extra` #}
+{% macro browse_url(drop=(), extra={}) -%}
+  {%- set ns = namespace(d={}) -%}
+  {%- for k, v in args.items() if v and k not in drop -%}{%- set _ = ns.d.update({k: v}) -%}{%- endfor -%}
+  {%- set _ = ns.d.update(extra) -%}
+  {{ url_for('main.index', **ns.d) }}
+{%- endmacro %}
+
+{# Small line icons for the category pills #}
+{% macro cat_icon(name) -%}
+  {%- set n = name.split(' - ')[-1] -%}
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+  {%- if n == 'Clothing' -%}<path d="M12 7.5a2.2 2.2 0 1 1 2.2-2.2M12 7.5V9L3 16.5h18L12 9"/>
+  {%- elif n == 'Women' -%}<path d="M9.5 3h5l-.8 4.5L18.5 21h-13l4.8-13.5z"/>
+  {%- elif n == 'Men' -%}<path d="M8.5 3.5 3.5 6.5l2 4 2.5-1V21h8V9.5l2.5 1 2-4-5-3a3.5 3.5 0 0 1-7 0z"/>
+  {%- elif n == 'Kids' -%}<circle cx="12" cy="12" r="8.5"/><path d="M8.8 14.2a3.6 3.6 0 0 0 6.4 0M9.3 10h.01M14.7 10h.01"/>
+  {%- elif n == 'Shoes' -%}<path d="M3 17.5V12l5-1 2.6-3.6 3 3 5.4 2a2.2 2.2 0 0 1 1.5 2.1v3zM3 17.5h18"/>
+  {%- elif n == 'Accessories' -%}<path d="M5.5 8.5h13l-1 12h-11zM9 8.5V7a3 3 0 0 1 6 0v1.5"/>
+  {%- elif n == 'Furniture' -%}<path d="M7 3.5V12M17 3.5V12M7 7h10M5.5 12h13v3h-13zM7 15v6M17 15v6"/>
+  {%- elif n == 'All' -%}<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>
+  {%- else -%}<circle cx="6" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18" cy="12" r="1.4"/>
+  {%- endif -%}
+  </svg>
+{%- endmacro %}
 {% block content %}
 <section class="hero">
   <div class="hero-mark spinnable" title="Spin me">{% include "partials/logo_mark.html" %}</div>
@@ -56,25 +81,56 @@
   </aside>
 
   <section class="results">
+    {# Category pills (FR10) #}
+    {% set current_cat = args.get('category', '') %}
+    <nav class="pills" aria-label="Categories">
+      <a class="pill {% if not current_cat %}active{% endif %}" href="{{ browse_url(drop=('category',)) }}">{{ cat_icon('All') }} All</a>
+      {% for c in categories %}
+        <a class="pill {% if c.parent_id %}pill-sub{% endif %} {% if current_cat == c.category_id|string %}active{% endif %}"
+           href="{{ browse_url(extra={'category': c.category_id}) }}">{{ cat_icon(c.name) }} {{ c.name.split(' - ')[-1] }}</a>
+      {% endfor %}
+    </nav>
+
     <div class="section-head">
       <h2>{% if args.get('q') %}Results for “{{ args.get('q') }}”{% elif filtered %}Filtered listings{% else %}Latest listings{% endif %}</h2>
-      <span class="muted">{{ listings|length }} item{{ '' if listings|length == 1 else 's' }}</span>
+      <span class="count-pill">{{ listings|length }} item{{ '' if listings|length == 1 else 's' }} found</span>
     </div>
+
+    {# Active search & filters as removable chips (FR9, FR10) #}
+    {% set chips = [] %}
+    {% if args.get('q') %}{% set _ = chips.append(('“' ~ args.get('q') ~ '”', ('q',))) %}{% endif %}
+    {% if current_cat %}
+      {% for c in categories if c.category_id|string == current_cat %}{% set _ = chips.append((c.name.split(' - ')[-1], ('category',))) %}{% endfor %}
+    {% endif %}
+    {% if args.get('min') and args.get('max') %}{% set _ = chips.append((args.get('min') ~ '–' ~ args.get('max') ~ ' TND', ('min', 'max'))) %}
+    {% elif args.get('min') %}{% set _ = chips.append(('From ' ~ args.get('min') ~ ' TND', ('min',))) %}
+    {% elif args.get('max') %}{% set _ = chips.append(('Up to ' ~ args.get('max') ~ ' TND', ('max',))) %}{% endif %}
+    {% for cond in conditions if args.get('condition') == cond.name %}{% set _ = chips.append((cond.label, ('condition',))) %}{% endfor %}
+    {% if args.get('location') %}{% set _ = chips.append(('📍 ' ~ args.get('location'), ('location',))) %}{% endif %}
+    {% if chips %}
+      <div class="chips">
+        <span class="chips-label">Filtered by</span>
+        {% for label, keys in chips %}
+          <span class="chip" style="animation-delay: {{ loop.index0 * 50 }}ms">{{ label }}
+            <a class="chip-x" href="{{ browse_url(drop=keys) }}" aria-label="Remove {{ label }}">×</a></span>
+        {% endfor %}
+        {% if chips|length > 1 %}<a class="chips-clear" href="{{ url_for('main.index') }}">Clear all</a>{% endif %}
+      </div>
+    {% endif %}
 
     {% if listings %}
       <div class="grid">
         {% for l in listings %}
           <a class="card reveal" href="{{ url_for('listings.detail', listing_id=l.listing_id) }}">
-            <div class="card-img">
-              {% if l.cover_url %}<img src="{{ l.cover_url }}" alt="{{ l.title }}">{% else %}<span>No photo</span>{% endif %}
+            <div class="card-img shimmer">
+              <span class="cond-badge tag-{{ l.condition.name|lower }}">{{ l.condition.label }}</span>
+              {% if l.cover_url %}<img class="morph" src="{{ l.cover_url }}" alt="{{ l.title }}" style="view-transition-name: photo-{{ l.listing_id }}">{% else %}<span>No photo</span>{% endif %}
             </div>
             <div class="card-body">
               <div class="card-price">{{ "%.2f"|format(l.price) }} TND</div>
               <div class="card-title">{{ l.title }}</div>
-              <div class="card-meta">
-                <span class="tag tag-{{ l.condition.name|lower }}">{{ l.condition.label }}</span>
-                {% if l.size %}<span class="muted">· {{ l.size }}</span>{% endif %}
-                {% if l.location %}<span class="muted">· {{ l.location }}</span>{% endif %}
+              <div class="card-meta muted">
+                {% if l.size %}Size {{ l.size }}{% endif %}{% if l.size and l.location %} · {% endif %}{% if l.location %}{{ l.location }}{% endif %}
               </div>
             </div>
           </a>
